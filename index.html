@@ -295,7 +295,7 @@ function draw(){head();home();if(view==='sum')summary();if(view==='tax')tax();if
 function go(v,push=1){view=['home','sum','bank','tax','me'].includes(v)?v:'home';for(const s of['home','sum','bank','tax','me'])$(s).hidden=s!==view;for(const b of $('nav').children)b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');$('fab').hidden=view==='me'||view==='tax'||view==='bank';$('main').scrollTop=0;if(push)try{location.hash=view}catch{}draw()}
 // editor
 function paint(){for(const b of $('ek').children)b.setAttribute('aria-pressed',b.dataset.k===cur.kind);$('ecw').hidden=cur.kind==='move';$('cpw').hidden=cur.kind!=='out';paintAcc();$('ec').innerHTML=Object.keys(C).filter(c=>C[c][0]===cur.kind).map(c=>`<button type="button" data-c="${c}" aria-pressed="${c===cur.cat}">${C[c][1]}</button>`).join('')}
-function edit(t,isNew,v){cur={...t,isNew};$('edh').textContent=(isNew?'จดรายการ':'แก้ไขรายการ')+' · '+label(book);$('del').hidden=!!isNew;v??={amt:t.amount||'',who:t.who||'',dt:t.date,tm:t.time,note:t.note||''};for(const k in v)$(k).value=v[k];$('cp').checked=!!t.couple;$('ac').innerHTML=$('ac2').innerHTML=accOpts();$('ac').value=isNew?lastAcc():acc(t.acc)?t.acc:'';$('ac2').value=acc(t.acc2)?t.acc2:'';$('ee').textContent=t.check?'อ่านจากสลิปได้ไม่ชัด ตรวจยอดและวันที่ก่อนบันทึก':'';cur.t0=v.tm;paint();if(!$('ed').open)$('ed').showModal();if(isNew)$('amt').focus()}
+function edit(t,isNew,v){cur={...t,isNew};$('edh').textContent=(isNew?'จดรายการ':'แก้ไขรายการ')+' · '+label(book);$('del').hidden=!!isNew;v??={amt:t.amount||'',who:t.who||'',dt:t.date,tm:t.time,note:t.note||''};for(const k in v)$(k).value=v[k];$('cp').checked=!!t.couple;$('ac').innerHTML=$('ac2').innerHTML=accOpts();$('ac').value=isNew?lastAcc():acc(t.acc)?t.acc:'';$('ac2').value=acc(t.acc2)?t.acc2:'';$('ee').textContent=t.check?(t.kind==='move'&&accs().length>1&&!(acc(t.acc)&&acc(t.acc2))?'เลือกบัญชีต้นทางและปลายทาง แล้วตรวจยอดก่อนบันทึก':'อ่านจากสลิปได้ไม่ชัด ตรวจยอดและวันที่ก่อนบันทึก'):'';cur.t0=v.tm;paint();if(!$('ed').open)$('ed').showModal();if(isNew)$('amt').focus()}
 const blank=()=>edit({id:nid(),kind:'out',cat:'food',date:m===day().slice(0,7)?day():m+'-01',time:clock()},true);
 $('ek').onclick=e=>{const k=e.target.dataset.k;if(k){cur.kind=k;cur.cat=cat(cur.cat,k);paint()}};
 $('ec').onclick=e=>{if(e.target.dataset.c){cur.cat=e.target.dataset.c;paint()}};
@@ -314,11 +314,17 @@ const mine=n=>{const a=nk(n);return a.length>3&&String(prefs.names||'').split(',
 async function readSlip(f){const w=await worker(),c=await canvas(f),x=c.getContext('2d'),im=x.getImageData(0,0,c.width,c.height);
  const qd=jsQR(im.data,c.width,c.height)?.data,qr=Slip.qrRef(qd);
  const d=im.data;for(let i=0;i<d.length;i+=4){let g=d[i]*.3+d[i+1]*.59+d[i+2]*.11;g=(g-128)*1.35+128;d[i]=d[i+1]=d[i+2]=g<0?0:g>255?255:g}x.putImageData(im,0,0);
- const {data}=await w.recognize(c);c.width=c.height=0;const r=Slip.parse(data.text);window.__ocr=r;
+ const {data}=await w.recognize(c),r=Slip.parse(data.text);
+ if(r.slip&&!r.date){const P={tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'};try{await w.reinitialize('tha',1);await w.setParameters(P);const t=Slip.parse((await w.recognize(c)).data.text);if(t.date){r.date=t.date;r.time=r.time||t.time;r.sure=!!(r.labeled&&r.amount&&r.time&&r.to)}}catch{}try{await w.reinitialize(['tha','eng'],1);await w.setParameters(P)}catch{w.terminate();wk=null}}
+ c.width=c.height=0;window.__ocr=r;
  const a=mine(r.from),b=mine(r.to),kind=a&&b?'move':b?'in':'out';
  return{...r,bank:Slip.qrBank(qd),slip:r.slip||!!qr,ref:qr||r.ref,kind,cat:kind==='out'?Slip.guess(r.to):kind==='in'?'recv':'move',sure:r.sure&&data.confidence>55}}
 const EM={net:'โหลดตัวอ่านสลิปไม่ได้ ต่อเน็ตแล้วลองใหม่',image_rejected:'เปิดไฟล์นี้ไม่ได้ ใช้ JPG หรือ PNG',save:'อ่านได้แล้วแต่บันทึกไม่สำเร็จ'};
 const byBank=c=>{const L=c?accs().filter(a=>a.bank===c):[];return L.length===1?L[0].id:''};
+// หาบัญชีต้นทาง/ปลายทางจาก QR และชื่อธนาคารบนสลิป ถ้าไม่แน่ใจปล่อยว่าง
+function slipAcc(r,kind){const L=Array.isArray(r.banks)?r.banks:[],src=r.bank||(L.length>1?L[0]:''),dst=L.length>1?L[L.length-1]:L.length===1&&src&&L[0]!==src?L[0]:'';
+ if(kind==='in')return[byBank(dst),''];const a=byBank(src);if(kind!=='move')return[a,''];
+ let b=byBank(dst);if(!b&&a&&(!dst||dst==='pp')){const o=accs().filter(x=>x.id!==a&&!['cash','coop','etc'].includes(x.bank));if(o.length===1)b=o[0].id}return[a,b===a?'':b]}
 function norm(r){
  if(!r||r.slip!==true)throw{msg:'ไม่ใช่สลิปโอนเงินที่สำเร็จ'};
  const n=typeof r.amount==='number'?Math.round(r.amount*100)/100:parse(r.amount);if(!(n>0))throw{msg:'อ่านยอดเงินไม่ออก กดจดเองได้'};
@@ -326,8 +332,9 @@ function norm(r){
  if(!d){d=day();ck=true}
  const time=/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time)?r.time:'00:00',kind=KN[r.kind]?r.kind:'out',who=String((kind==='in'?r.from:r.to)||'').trim().slice(0,120),ref=String(r.ref||'').replace(/[^A-Za-z0-9]/g,'').slice(0,60);
  const same=who&&all().filter(t=>t.who===who&&t.kind===kind).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time))[0];
+ const [ac1,ac2]=slipAcc(r,kind);
  const fee=Number(r.fee)>0?Math.round(r.fee*100)/100:0;
- return{id:ref.length>7?'s-'+ref:nid(),ref,kind,cat:same?same.cat:cat(r.cat,kind),amount:n,who,date:d,time,note:[String(r.note||'').trim().slice(0,200),fee?'ค่าธรรมเนียม '+fee+' บาท (ไม่รวมในรายจ่าย)':''].filter(Boolean).join(' · '),check:ck,fee,acc:kind==='in'?'':byBank(r.bank),acc2:'',src:'slip'}}
+ return{id:ref.length>7?'s-'+ref:nid(),ref,kind,cat:same?same.cat:cat(r.cat,kind),amount:n,who,date:d,time,note:[String(r.note||'').trim().slice(0,200),fee?'ค่าธรรมเนียม '+fee+' บาท (ไม่รวมในรายจ่าย)':''].filter(Boolean).join(' · '),check:ck||(kind==='move'&&accs().length>1&&!(ac1&&ac2)),fee,acc:ac1,acc2:ac2,src:'slip'}}
 const dupe=t=>all().find(x=>x.id===t.id||(t.time!=='00:00'&&x.date===t.date&&x.time===t.time&&sat(x.amount)===sat(t.amount)&&x.who===t.who&&(!x.ref||!t.ref)));
 function drawJobs(){$('jobs').innerHTML=jobs.map((j,i)=>`<div class="job"><img src="${j.url}" alt=""><div>${j.t?esc(j.t.who||C[j.t.cat][1]):j.s==='err'?'อ่านไม่สำเร็จ':j.s==='run'?'กำลังอ่าน':'รอคิว'}<small>${j.t?esc((j.s==='dup'?'มีรายการนี้อยู่แล้ว ข้ามให้':C[j.t.cat][1]+' · '+(+j.t.date.slice(8))+' '+ml(j.t.date.slice(0,7)))+(j.t.check&&j.s==='ok'?' · ควรตรวจ':'')):esc(j.msg||'')}</small></div>${j.t?`<b class="num">${j.t.kind==='in'?'+':''}${fm(sat(j.t.amount))}</b>`:j.s==='err'?`<button class="sec" data-r="${i}">ลองใหม่</button>`:j.s==='run'?'<div class="spin"></div>':''}</div>`).join('')}
 let busy=false;

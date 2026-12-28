@@ -52,9 +52,12 @@
       const k = l.search(TITLE); if (k >= 0 && k < 14) add(l.slice(k), i);
     });
     if (!from && got[0]) from = got[0].n;
-    if (!to) { const x = got.filter(g => g.n !== from); to = x[0] ? x[0].n : ''; if (!to && got.length === 1 && from === got[0].n) { to = from; from = ''; } }
+    if (!to) { const k = got.findIndex(g => g.n === from || from.includes(g.n)), x = got.slice(k + 1); to = x[0] ? x[0].n : ''; if (!to && got.length === 1 && from === got[0].n) { to = from; from = ''; } }
     return { from, to };
   }
+  const BANKS = [['004', /กสิกร|kbank|kasikorn/], ['014', /ไทยพาณิชย์|scb|siamcommercial/], ['002', /กรุงเทพ(?!มหานคร)|bangkokbank|bbl/], ['006', /กรุงไทย|krungthai|ktb/], ['025', /กรุงศรี|krungsri|ayudhya/], ['011', /ทหารไทย|ธนชาต|ทีทีบี|ttb/], ['030', /ออมสิน|gsb|governmentsavings/], ['034', /ธ\.?ก\.?ส|เพื่อการเกษตร|baac/], ['033', /อาคารสงเคราะห์|ธอส|ghb/], ['024', /ยูโอบี|uob/], ['022', /ซีไอเอ็มบี|cimb/], ['073', /แลนด์แอนด์|lhbank/], ['069', /เกียรตินาคิน|kkp/], ['067', /ทิสโก้|tisco/], ['066', /อิสลามแห่ง/], ['071', /ไทยเครดิต/], ['pp', /พร้อมเพย์|promptpay/]];
+  // ธนาคารที่พิมพ์บนสลิปตามลำดับบรรทัด ปกติผู้โอนมาก่อนผู้รับ
+  const banksIn = lines => lines.map(l => { const b = BANKS.find(b => has(l, b[1])); return b && b[0]; }).filter(Boolean);
   function parse(raw) {
     const orig = tidy(digits(raw)).split('\n').map(l => l.trim().replace(/\s+/g, ' ')).filter(Boolean), lines = orig.map(join), t = lines.join('\n'), flat = squash(t);
     const slip = has(flat, /สำเร็จ|สลิป|โอนเงิน|ชำระ|จ่ายเงิน|เติมเงิน|successful|transfer|payment/);
@@ -75,7 +78,7 @@
     const date = findDate(t), tm = /(?:^|\D)([01]?\d|2[0-3])\s?[:.]\s?([0-5]\d)(?=\s*(?:น|:|$|\s))/m.exec(t.replace(MONEY, ' '));
     const ref = /(?:เลขที่รายการ|รหัสอ้างอิง|เลขที่อ้างอิง|หมายเลขอ้างอิง|เลขที่ทำรายการ|Ref(?:erence)?\.?(?:No\.?|ID)?|TransactionID)[:.\s]*([A-Za-z0-9]{10,40})/i.exec(flat.replace(/([A-Za-z0-9])(?=จำนวน|ค่าธรรม)/g, '$1 '));
     const nm = names(orig);
-    return { slip, amount, fee, date, time: tm ? p2(tm[1]) + ':' + tm[2] : '', ref: ref ? ref[1] : '', from: nm.from, to: nm.to, sure: !!(slip && labeled && amount && date && tm && nm.to), text: t };
+    return { slip, amount, fee, date, time: tm ? p2(tm[1]) + ':' + tm[2] : '', ref: ref ? ref[1] : '', from: nm.from, to: nm.to, banks: banksIn(lines), labeled, sure: !!(slip && labeled && amount && date && tm && nm.to), text: t };
   }
   // QR ท้ายสลิปธนาคารไทย: TLV แท็ก 00 > แท็กย่อย 02 คือเลขรายการ
   const tlv = x => { const o = {}; let i = 0; while (i + 4 <= x.length) { const l = +x.slice(i + 2, i + 4); if (!(l > 0)) break; o[x.slice(i, i + 2)] = x.slice(i + 4, i + 4 + l); i += 4 + l; } return o; };
