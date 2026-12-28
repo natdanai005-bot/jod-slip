@@ -92,7 +92,7 @@ input.t,select.t{display:block;width:100%;height:48px;margin-top:6px;border:1px 
  <div class="hd"><h2>ปฏิทินรายจ่าย</h2><span id="cavg" class="num" style="color:var(--mut);font-size:15px"></span></div><p class="note num" id="cpay" style="margin:4px 0 0"></p><div class="cal num" id="cal" style="margin-top:10px"></div>
  <div class="hd"><h2>งบแยกหมวด</h2><button class="sec" id="cbe">ตั้งงบ</button></div><div id="cbl"></div>
  <div class="tabs" id="tabs" style="margin-top:26px"><button data-k="out">รายวัน</button><button data-k="fix">ประจำ</button><button data-k="in">รายรับ</button><button data-k="move">ย้ายเงิน</button></div>
- <svg id="donut" viewBox="0 0 240 240" role="img"></svg><div id="cats"></div>
+ <svg id="donut" viewBox="0 0 240 240" role="img"></svg><div id="cats"></div><button class="sec" id="fxgo" style="width:100%;margin-top:14px" hidden>แก้ไขรายจ่ายประจำ</button>
  <h2>เปรียบเทียบ 6 เดือน</h2><div class="mon num" id="mon"></div>
 </div></section>
 <style>
@@ -266,6 +266,7 @@ function summary(){
  const B=sat(prefs.budget||0);$('bud').innerHTML=B?`<div style="margin-top:20px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap" class="num"><span>งบรายวัน ${fm(B)}</span><b style="font-weight:600">${o<=B?'เหลือใช้ '+fm(B-o):'เกินงบ '+fm(o-B)}</b></div><div class="bar" style="height:12px;margin-top:6px"><i style="width:${Math.min(100,o/B*100)}%;background:${o>B?'#ee9a8d':'var(--yd)'}"></i></div></div>`:'';
  const cs=a.filter(t=>t.couple),co=cs.reduce((s,t)=>s+sat(t.amount),0);$('cpl').hidden=!cs.length;$('cpl').innerHTML=`<span>ใช้จ่ายกับแฟน<br><small>${cs.length} รายการ แตะเพื่อดู</small></span><b>${fm(co)} ฿</b>`;
  extras(a);
+ $('fxgo').hidden=tab!=='fix';
  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===tab);
  const by={};for(const t of a)if(kd(t)===tab)by[t.cat]=(by[t.cat]||0)+sat(t.amount);
  const E=Object.entries(by).sort((x,y)=>y[1]-x[1]),T=E.reduce((s,e)=>s+e[1],0),R=2*Math.PI*96;let off=0;
@@ -331,7 +332,7 @@ function editFix(f){fe=f?{...f}:{id:'f-'+nid().slice(2),cat:'home',name:'',amt:0
 $('ff').onsubmit=e=>{e.preventDefault();const v=$('fa').value.trim(),n=v?parse(v):0;if(Number.isNaN(n))return $('fe').textContent='ยอดต้องเป็นตัวเลข';const u=$('fu').value,f={id:fe.id,cat:$('fc').value,name:$('fn').value.trim()||C[$('fc').value][1],amt:n,due:u==='pay'?u:+u,ded:$('fk').checked,acc:$('fg').value};
  try{load();const L=fixes();savePrefs({fix:L.some(x=>x.id===f.id)?L.map(x=>x.id===f.id?f:x):[...L,f]});$('fd').close();draw();toast('บันทึกรายการประจำแล้ว')}catch{$('fe').textContent='บันทึกไม่สำเร็จ ลองอีกครั้ง'}};
 $('fdel').onclick=()=>{try{load();const old=fixes(),bb=book;savePrefs({fix:old.filter(x=>x.id!==fe.id)});$('fd').close();draw();toast('ลบแล้ว รายจ่ายหมวดนี้จะกลับไปนับรายวัน','เลิกทำ',()=>{if(book===bb)try{savePrefs({fix:old});draw()}catch{bad()}})}catch{bad()}};
-$('fxc').onclick=()=>go('fix');$('fxb').onclick=()=>go('home');$('fxn').onclick=()=>editFix();
+$('fxc').onclick=$('fxgo').onclick=()=>go('fix');$('fxb').onclick=()=>go('home');$('fxn').onclick=()=>editFix();
 $('fxl').onclick=e=>{const t=e.target.closest('[data-t]')?.dataset.t,f=e.target.closest('[data-f]')?.dataset.f;if(t)tickFix(t);else if(f)editFix(fixes().find(x=>x.id===f))};
 const cleanFix=a=>Array.isArray(a)?a.filter(f=>f&&/^[\w-]{1,60}$/.test(f.id)&&C[f.cat]?.[0]==='out').slice(0,60).map(f=>({id:f.id,cat:f.cat,name:String(f.name||C[f.cat][1]).slice(0,40),amt:Number.isFinite(f.amt)&&f.amt>0?f.amt:0,due:f.due==='pay'?'pay':Number.isInteger(f.due)&&f.due>0&&f.due<32?f.due:0,ded:f.ded===true,acc:/^[\w-]{1,60}$/.test(f.acc||'')?f.acc:''})):undefined;
 const short=v=>v>=1e6?(v/1e5).toFixed(v>=1e7?0:1).replace('.0','')+'k':String(Math.round(v/100));
