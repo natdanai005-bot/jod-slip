@@ -1,0 +1,8 @@
+.env*
+*.pem
+*.key
+.DS_Store
+node_modules/
+# ข้อมูลส่วนตัวที่ส่งออกจากแอป ห้ามขึ้น Git
+jod-slip-backup-*.json
+expenses-*.csv

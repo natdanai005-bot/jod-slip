@@ -1,0 +1,90 @@
+// อ่านข้อความ OCR จากสลิปไทย แล้วแยกเป็นยอด วันที่ ผู้รับ เลขอ้างอิง
+(function (root) {
+  const MON = [/^ม\.?ค/, /^ก\.?พ/, /^มี\.?ค/, /^เม\.?ย/, /^พ\.?ค/, /^มิ\.?ย/, /^ก\.?ค/, /^ส\.?ค/, /^ก\.?ย/, /^ต\.?ค/, /^พ\.?ย/, /^ธ\.?ค/];
+  const ENG = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  const FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+  const p2 = n => String(n).padStart(2, '0');
+  // OCR ภาษาไทยมักแทรกช่องว่างระหว่างตัวอักษร
+  const T = '\u0E00-\u0E7F';
+  const join = s => s.replace(new RegExp('([' + T + '.]) +(?=[' + T + '])', 'g'), '$1');
+  const squash = s => s.replace(/\s+/g, '');
+  // วรรณยุกต์/สระบนล่างหลุดง่าย จึงเทียบคำสำคัญแบบตัดเครื่องหมายทิ้งทั้งสองฝั่ง
+  const bare = s => s.replace(/\u0E4D?\u0E32|\u0E33/g, 'า').replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, '');
+  const has = (s, re) => new RegExp(bare(re.source), 'i').test(bare(squash(s)));
+  const tidy = s => s.replace(/\u0E4D([\u0E48-\u0E4B]?)\u0E32/g, '$1\u0E33').replace(/\.[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]+/g, '.');
+  const digits = s => s.replace(/[๐-๙]/g, c => c.charCodeAt(0) - 0x0E50);
+  function month(s) {
+    s = s.replace(/\s/g, '');
+    let i = FULL.findIndex(f => s.startsWith(f)); if (i >= 0) return i + 1;
+    i = ENG.indexOf(s.slice(0, 3).toLowerCase()); if (i >= 0) return i + 1;
+    return MON.findIndex(r => r.test(s)) + 1;
+  }
+  function year(y, thai) {
+    y = +y;
+    if (y > 2400) return y - 543;
+    if (y > 1000) return y;
+    return thai || y >= 60 ? y + 2500 - 543 : y + 2000;
+  }
+  function findDate(t) {
+    let m, r = new RegExp('(\\d{1,2})[ \\t]*([' + T + '][' + T + '. ]{1,14}|[A-Za-z]{3,9}\\.?)[ \\t,]*(\\d{4}|\\d{2})(?!\\d)', 'g');
+    while ((m = r.exec(t))) {
+      const mo = month(m[2]);
+      if (mo && +m[1] >= 1 && +m[1] <= 31) return year(m[3], /[\u0E00-\u0E7F]/.test(m[2])) + '-' + p2(mo) + '-' + p2(m[1]);
+    }
+    m = /(?:^|\D)(\d{1,2})[/-](\d{1,2})[/-](\d{4}|\d{2})(?!\d)/.exec(t);
+    if (m && +m[2] >= 1 && +m[2] <= 12 && +m[1] >= 1 && +m[1] <= 31) return year(m[3], false) + '-' + p2(m[2]) + '-' + p2(m[1]);
+    return '';
+  }
+  const MONEY = /(?:^|[^\d.,/:-])(\d{1,3}(?:,\d{3})+|\d+)\s?\.\s?(\d{2})(?![\d.])/g;
+  const money = s => [...s.matchAll(MONEY)].map(m => +(m[1].replace(/,/g, '') + '.' + m[2]));
+  const TITLE = /(?:นางสาว|น\.?ส\.|นาย|นาง|ด\.?[ชญ]\.|บริษัท|บจก|บมจ|หจก|ร้าน|MR\.?\s|MRS\.?\s|MISS\s|MS\.?\s)/i;
+  const LABEL = /^(?:จาก|ไปยัง|ไปที่|ผู้รับเงิน|ผู้รับ|ผู้โอน|ถึง|from|to)(?=[\s:]|นาย|นาง|น\.|บ|ร้าน|$)\s*:?\s*/i;
+  const NOISE = /ธนาคาร|พร้อมเพย์|promptpay|รหัส|เลขที่|อ้างอิง|ค่าธรรมเนียม|จำนวน|สำเร็จ|bank|x{2,}|ref|\d{4,}/i;
+  function names(lines) {
+    const got = [], add = (n, i, w) => { n = n.replace(/^[^A-Za-z\u0E00-\u0E7F]+/, '').replace(/\s+[xX*\d-]{4,}.*$/, '').trim(); if (n.length > 2 && !NOISE.test(n) && !got.some(g => g.i === i)) got.push({ n, i, w }); };
+    let to = '', from = '';
+    lines.forEach((l, i) => {
+      const lab = LABEL.exec(l);
+      if (lab) {
+        const rest = l.slice(lab[0].length).trim() || (lines[i + 1] || ''), isTo = /ไป|รับ|ถึง|to/i.test(lab[0]);
+        if (rest.length > 2 && !NOISE.test(rest)) { if (isTo) to = to || rest; else from = from || rest; }
+      }
+      const k = l.search(TITLE); if (k >= 0 && k < 14) add(l.slice(k), i);
+    });
+    if (!from && got[0]) from = got[0].n;
+    if (!to) { const x = got.filter(g => g.n !== from); to = x[0] ? x[0].n : ''; if (!to && got.length === 1 && from === got[0].n) { to = from; from = ''; } }
+    return { from, to };
+  }
+  function parse(raw) {
+    const orig = tidy(digits(raw)).split('\n').map(l => l.trim().replace(/\s+/g, ' ')).filter(Boolean), lines = orig.map(join), t = lines.join('\n'), flat = squash(t);
+    const slip = has(flat, /สำเร็จ|สลิป|โอนเงิน|ชำระ|จ่ายเงิน|เติมเงิน|successful|transfer|payment/);
+    let amount = 0, labeled = false, fee = 0;
+    lines.forEach((l, i) => {
+      const s = squash(l);
+      const next = lines[i + 1] || '';
+      if (has(s, /ค่าธรรม|fee/)) { fee = money(l)[0] ?? (has(next, /จำนวน|ยอด/) ? 0 : (i && has(lines[i - 1], /จำนวน|ยอด|amount/) && !money(lines[i - 1]).length) ? 0 : money(l)[0] ?? money(next)[0] ?? 0); return; }
+      if (!amount && has(s, /จำนวน|ยอดเงิน|ยอดโอน|ยอดชำระ|amount/)) {
+        const v = money(l)[0] ?? (has(next, /ค่าธรรม|fee/) ? undefined : money(next)[0]);
+        if (v > 0) { amount = v; labeled = true; }
+      }
+    });
+    if (!amount) {
+      const c = lines.filter(l => !has(l, /ค่าธรรม|fee|คงเหลือ|balance/)).flatMap(money).filter(v => v > 0);
+      const u = [...new Set(c)]; amount = u.length ? Math.max(...u) : 0; labeled = u.length === 1;
+    }
+    const date = findDate(t), tm = /(?:^|\D)([01]?\d|2[0-3])\s?[:.]\s?([0-5]\d)(?=\s*(?:น|:|$|\s))/m.exec(t.replace(MONEY, ' '));
+    const ref = /(?:เลขที่รายการ|รหัสอ้างอิง|เลขที่อ้างอิง|หมายเลขอ้างอิง|เลขที่ทำรายการ|Ref(?:erence)?\.?(?:No\.?|ID)?|TransactionID)[:.\s]*([A-Za-z0-9]{10,40})/i.exec(flat.replace(/(?<=[A-Za-z0-9])(?=(?:จำนวน|ค่าธรรม))/g, ' '));
+    const nm = names(orig);
+    return { slip, amount, fee, date, time: tm ? p2(tm[1]) + ':' + tm[2] : '', ref: ref ? ref[1] : '', from: nm.from, to: nm.to, sure: !!(slip && labeled && amount && date && tm && nm.to), text: t };
+  }
+  // QR ท้ายสลิปธนาคารไทย: TLV แท็ก 00 > แท็กย่อย 02 คือเลขรายการ
+  function qrRef(s) {
+    const tlv = x => { const o = {}; let i = 0; while (i + 4 <= x.length) { const l = +x.slice(i + 2, i + 4); if (!(l > 0)) break; o[x.slice(i, i + 2)] = x.slice(i + 4, i + 4 + l); i += 4 + l; } return o; };
+    const a = tlv(String(s || ''))['00']; if (!a) return '';
+    const r = tlv(a)['02'] || ''; return /^[A-Za-z0-9]{8,40}$/.test(r) ? r : '';
+  }
+  const KEY = [['cafe', /กาแฟ|คาเฟ่|คาเฟ|ชานม|cafe|coffee|amazon|starbucks|tea\b|เบเกอรี่/i], ['food', /อาหาร|ข้าว|ก๋วยเตี๋ยว|หมูกระทะ|ครัว|food|kitchen|restaurant|grabfood|lineman|ส้มตำ|ปิ้งย่าง|ชาบู/i], ['go', /น้ำมัน|ปตท|ptt|bangchak|บางจาก|shell|grab|bolt|bts|mrt|รถไฟ|ทางด่วน|easypass|taxi|แท็กซี่|จอดรถ/i], ['home', /ไฟฟ้า|ประปา|ค่าเช่า|หอพัก|ais|true|dtac|3bb|อินเทอร์เน็ต|นิติบุคคล/i], ['health', /ยา\b|ร้านยา|เภสัช|โรงพยาบาล|คลินิก|ทันต|pharmacy|hospital|clinic|fascino/i], ['fun', /netflix|spotify|youtube|steam|cinema|major|sf\s|เกม|disney/i], ['shop', /shopee|lazada|7-?eleven|เซเว่น|ซีพี|cp all|cpall|โลตัส|lotus|big\s?c|makro|แม็คโคร|tiktok|central|mr\.?\s?diy|watsons/i]];
+  const guess = s => (KEY.find(k => k[1].test(s)) || [TITLE.test(s) && !/บริษัท|บจก|บมจ|หจก|ร้าน/.test(s) ? 'give' : 'other'])[0];
+  root.Slip = { parse, qrRef, guess };
+  if (typeof module !== 'undefined') module.exports = root.Slip;
+})(typeof self !== 'undefined' ? self : globalThis);
