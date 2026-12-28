@@ -22,7 +22,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 header{background:var(--y);color:var(--yi);padding:max(6px,env(safe-area-inset-top,0px)) 0 14px}
 header :focus-visible{outline-color:#4a5bb0}
 .mo{display:flex;align-items:center;justify-content:center;color:var(--yi);font-weight:600;font-size:18px}
-.mo button{display:grid;place-items:center}#mname{min-width:112px;padding:0 8px}
+.mo button{display:grid;place-items:center}#mname{min-width:150px;padding:0 8px;line-height:1.3}#mname small{display:block;font-size:14px;font-weight:400}
 .books{display:flex;gap:4px;background:#ffffff85;border-radius:13px;padding:4px;margin:2px 0 10px}.books button{flex:1;border-radius:10px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 10px}.books [aria-pressed=true]{background:#fff;font-weight:600}
 .tot{display:flex;justify-content:space-between;align-items:end;gap:12px}
 .tot small{font-size:15px;display:block}.tot b{font-size:34px;line-height:1.15;font-weight:600}
@@ -69,7 +69,7 @@ input.t,select.t{display:block;width:100%;height:48px;margin-top:6px;border:1px 
 </style>
 <style>
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.cal>span{text-align:center;font-size:13px;color:var(--mut)}
-.cal button{min-height:54px;padding:4px 0;border-radius:11px;background:var(--up);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25;font-size:15px}.cal button small{font-size:12px;letter-spacing:-.02em}.cal .now{outline:2px solid var(--acc);outline-offset:-2px;font-weight:600}
+.cal button{min-height:54px;padding:4px 0;border-radius:11px;background:var(--up);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25;font-size:15px}.cal button small{font-size:12px;letter-spacing:-.02em}.cal em{font-style:normal;font-size:12px;font-weight:600;color:var(--acc)}.cal .now{outline:2px solid var(--acc);outline-offset:-2px;font-weight:600}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:22px}.hd h2{margin:0}
 .cat .ovr{color:#b3402f;font-weight:600}
 .tres{background:var(--y);border-radius:18px;padding:18px}.tres b.big{display:block;font-size:36px;line-height:1.2;font-weight:600}.tres dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin:12px 0 0;border-top:1px solid #3b3a4722;padding-top:12px}.tres dd{margin:0;font-weight:600;text-align:end}
@@ -78,7 +78,7 @@ input.t,select.t{display:block;width:100%;height:48px;margin-top:6px;border:1px 
 </style>
 <section id="sum" hidden><div class="w">
  <div class="trio num" id="trio"></div><div id="bud"></div><button class="cpl num" id="cpl" hidden></button>
- <div class="hd"><h2>ปฏิทินรายจ่าย</h2><span id="cavg" class="num" style="color:var(--mut);font-size:15px"></span></div><div class="cal num" id="cal" style="margin-top:10px"></div>
+ <div class="hd"><h2>ปฏิทินรายจ่าย</h2><span id="cavg" class="num" style="color:var(--mut);font-size:15px"></span></div><p class="note num" id="cpay" style="margin:4px 0 0"></p><div class="cal num" id="cal" style="margin-top:10px"></div>
  <div class="hd"><h2>งบแยกหมวด</h2><button class="sec" id="cbe">ตั้งงบ</button></div><div id="cbl"></div>
  <div class="tabs" id="tabs" style="margin-top:26px"><button data-k="out">รายจ่าย</button><button data-k="in">รายรับ</button><button data-k="move">ย้ายเงิน</button></div>
  <svg id="donut" viewBox="0 0 240 240" role="img"></svg><div id="cats"></div>
@@ -104,6 +104,9 @@ input.t,select.t{display:block;width:100%;height:48px;margin-top:6px;border:1px 
  <p id="pwho"></p><form id="pf"><label class="f">ชื่อพอร์ต<input class="t" id="pl" maxlength="20" autocomplete="off"></label><label class="f">ชื่อเจ้าของพอร์ตตามที่ขึ้นในสลิป<small>ใช้แยกรายรับ รายจ่าย และการย้ายเงินระหว่างบัญชีตัวเอง ใส่ได้หลายชื่อ คั่นด้วยจุลภาค</small><input class="t" id="pn" placeholder="ชื่อ นามสกุล, NAME SURNAME" autocomplete="off"></label>
  <label class="f">งบต่อเดือน (บาท)<small>เว้นว่างได้ถ้ายังไม่ตั้งงบ</small><input class="t" id="pb" inputmode="decimal" placeholder="เช่น 30000" autocomplete="off"></label>
  <button class="pri">บันทึกการตั้งค่า</button></form>
+ <h2>รอบเงินเดือน</h2><label class="sw"><span>นับเดือนตามวันเงินเดือนออก</span><input type="checkbox" role="switch" id="cyo"></label>
+ <div id="cyb"><label class="f">เงินออกก่อนวันสิ้นเดือนกี่วันทำการ<small>ไม่นับวันสิ้นเดือน เสาร์อาทิตย์ และวันหยุดราชการ</small><input class="t" id="cyn" inputmode="numeric" autocomplete="off"></label>
+ <p class="note">วันเงินออกที่คำนวณได้ ถ้าบริษัทเลื่อนวัน แก้เฉพาะเดือนนั้นได้ ล้างช่องเพื่อกลับไปใช้วันที่คำนวณ</p><div id="cyd"></div></div>
  <h2>ข้อมูลของคุณ</h2><p>รายการและรูปสลิปไม่ถูกส่งออกจากเครื่องนี้ ถ้าลบไอคอนแอปหรือล้างข้อมูล Safari รายการจะหาย จึงควรสำรองไว้เป็นระยะ</p>
  <div class="row" style="justify-content:flex-start"><button class="sec" id="bak">สำรองข้อมูล</button><button class="sec" id="res">กู้คืนจากไฟล์สำรอง</button><button class="sec" id="csv">ส่งออก CSV</button></div><input type="file" id="rf" accept=".json,application/json" hidden>
  <h2>อัตโนมัติถึงแค่ไหน</h2><p>แอปนี้เปิดคลังรูปเองไม่ได้ คุณต้องกดเลือกสลิปก่อน จากนั้นการอ่านยอด วันที่ ผู้รับ จัดหมวด ตัดรายการซ้ำ และบันทึก แอปทำให้ทั้งหมด</p>
@@ -159,7 +162,7 @@ dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:100%;max-w
 <dialog id="sl" aria-labelledby="slh"><div class="dh"><h2 id="slh">อ่านสลิป</h2><button data-x aria-label="ปิด"><svg class="i"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div class="db"><div id="drop"><p id="dropt">เลือกได้หลายใบพร้อมกัน อ่านเสร็จแล้วลงบัญชีให้เลย ครั้งแรกต้องต่อเน็ตเพื่อโหลดตัวอ่านประมาณ 8 MB</p><button class="pri" id="pick">เลือกสลิปจากคลังรูป</button><input id="file" type="file" accept="image/*" multiple hidden></div>
 <p class="err" id="se" role="alert"></p><div id="jobs"></div></div></dialog>
-<script src="parse.js"></script><script src="tax.js"></script>
+<script src="parse.js"></script><script src="tax.js"></script><script src="cycle.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),p2=n=>String(n).padStart(2,'0');
@@ -194,15 +197,17 @@ oin:['in','รายรับอื่นๆ','#d9d8e1','M12 5v14M5 12h14'],
 move:['move','ย้ายเงิน','#f9e09a','M3 9h17l-5-5M21 15H4l5 5']};
 const cat=(c,k)=>C[c]?.[0]===k?c:k==='in'?'oin':k==='move'?'move':'other';
 const ic=c=>`<span class="ic" style="background:${C[c][2]}"><svg class="i"><path d="${C[c][3]}"/></svg></span>`;
-let real=[],demo=null,prefs={names:'',budget:0},m=day().slice(0,7),view='home',tab='out',cur=null,ready=false,late=false,mode='load',jobs=[];
-const all=()=>demo||real,inM=(x=m)=>all().filter(t=>t.date.startsWith(x)),sum=(a,k)=>a.reduce((s,t)=>s+(t.kind===k?sat(t.amount):0),0);
+let book='me',KEY='jod-slip-v1',real=[],demo=null,prefs={names:'',budget:0},m=day().slice(0,7),view='home',tab='out',cur=null,ready=false,late=false,mode='load',jobs=[];
+const cyc=()=>prefs.cyc||{on:book==='me',n:3,ov:{}},per=(d=day())=>Cycle.period(d,cyc());
+const dm=d=>+d.slice(8)+' '+MS[+d.slice(5,7)-1];
+const all=()=>demo||real,inM=(x=m)=>{const [a,b]=Cycle.range(x,cyc());return all().filter(t=>t.date>=a&&t.date<=b)},sum=(a,k)=>a.reduce((s,t)=>s+(t.kind===k?sat(t.amount):0),0);
 let tid;const toast=(t,b,f)=>{$('tt').textContent=t;$('tb').hidden=!b;$('tb').textContent=b||'';$('tb').onclick=()=>{$('toast').hidden=true;f?.()};$('toast').hidden=false;clearTimeout(tid);tid=setTimeout(()=>$('toast').hidden=true,7000)};
 const KEYS={me:'jod-slip-v1',partner:'jod-slip-v1-partner'},LABEL={me:'ของฉัน',partner:'ของแฟน'};
-let book='me',KEY=KEYS.me;
+
 const read=b=>{try{return JSON.parse(localStorage.getItem(KEYS[b])||'null')}catch{return null}};
 const label=b=>(b===book?prefs.label:read(b)?.prefs?.label)||LABEL[b];
-function showBook(){document.documentElement.dataset.book=book;document.querySelector('meta[name=theme-color]').content=book==='me'?'#fdf0c8':'#fbdfe8';for(const b of $('books').children){b.textContent=label(b.dataset.b);b.setAttribute('aria-pressed',b.dataset.b===book)}fillTax();$('pwho').textContent='กำลังตั้งค่าพอร์ต “'+label(book)+'” แต่ละพอร์ตแยกรายการ ชื่อ และงบกัน'}
-function useBook(b){if(b===book||!KEYS[b])return;if(busy)return toast('รออ่านสลิปให้เสร็จก่อนสลับพอร์ต');book=b;KEY=KEYS[b];demo=null;dirty=false;real=[];prefs={names:'',budget:0};$('toast').hidden=true;try{load();localStorage.setItem('jod-slip-book',b)}catch{}$('find').value='';$('find').hidden=true;$('srch').setAttribute('aria-expanded',false);if(!busy){jobs.forEach(j=>URL.revokeObjectURL(j.url));jobs=[];drawJobs()}fill();showBook();draw()}
+function showBook(){document.documentElement.dataset.book=book;document.querySelector('meta[name=theme-color]').content=book==='me'?'#fdf0c8':'#fbdfe8';for(const b of $('books').children){b.textContent=label(b.dataset.b);b.setAttribute('aria-pressed',b.dataset.b===book)}fillTax();fillCyc();$('pwho').textContent='กำลังตั้งค่าพอร์ต “'+label(book)+'” แต่ละพอร์ตแยกรายการ ชื่อ และงบกัน'}
+function useBook(b){if(b===book||!KEYS[b])return;if(busy)return toast('รออ่านสลิปให้เสร็จก่อนสลับพอร์ต');const now=m===per();book=b;KEY=KEYS[b];demo=null;dirty=false;real=[];prefs={names:'',budget:0};$('toast').hidden=true;try{load();localStorage.setItem('jod-slip-book',b)}catch{}$('find').value='';$('find').hidden=true;$('srch').setAttribute('aria-expanded',false);if(!busy){jobs.forEach(j=>URL.revokeObjectURL(j.url));jobs=[];drawJobs()}if(now)m=per();fill();showBook();draw()}
 const store=(a=real,p=prefs)=>localStorage.setItem(KEY,JSON.stringify({v:1,tx:a,prefs:p}));
 const load=()=>{const d=JSON.parse(localStorage.getItem(KEY)||'null');real=(d?.tx||[]).map(t=>clean(t.id,t)).filter(Boolean);prefs={names:'',budget:0,...d?.prefs}};
 const put=async t=>{if(demo){demo=demo.filter(x=>x.id!==t.id).concat(t);draw();return}load();const a=real.filter(x=>x.id!==t.id).concat(t);store(a);real=a;draw()};
@@ -211,7 +216,7 @@ const bad=()=>toast('บันทึกไม่สำเร็จ ลองอ�
 const nid=()=>'t-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const canSave=()=>true;
 const ART='<svg class="art" viewBox="0 0 250 190" aria-hidden="true"><ellipse cx="125" cy="176" rx="92" ry="10" fill="#efedf4"/><path d="M42 58h118v112l-12-9-12 9-12-9-12 9-11-9-12 9-12-9-12 9-11-9-12 9z" fill="#dfe5fb" transform="rotate(-9 100 110)"/><path d="M76 18h112v148l-11-9-11 9-12-9-11 9-11-9-11 9-12-9-11 9-11-9-11 9z" fill="#fff" stroke="#dcd9e6" stroke-width="2"/><path d="M188 18v148l-11-9V18z" fill="#f3f1f7"/><circle cx="127" cy="52" r="19" fill="#a9b7f3"/><path d="M118 52l7 7 12-13" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M94 86h66M94 100h44" stroke="#dedbe8" stroke-width="6" stroke-linecap="round"/><path d="M94 124h70" stroke="#f9e09a" stroke-width="13" stroke-linecap="round"/><circle cx="203" cy="140" r="29" fill="#ecc96c"/><circle cx="199" cy="137" r="29" fill="#f9e09a"/><text x="199" y="149" text-anchor="middle" font-size="34" font-weight="700" fill="#8a6410" font-family="sans-serif">฿</text></svg>';
-function head(){$('mname').textContent=ml(m);$('total').textContent=fm(sum(inM(),'out'))+' ฿'}
+function head(){const [ra,rb]=Cycle.range(m,cyc());$('mname').innerHTML=cyc().on?`รอบ ${ml(m)}<small>${dm(ra)} – ${dm(rb)}</small>`:ml(m);$('total').textContent=fm(sum(inM(),'out'))+' ฿'}
 function home(){
  const q=$('find').hidden?'':$('find').value.trim().toLowerCase().replace(/,/g,'');
  let a=inM();if(q)a=a.filter(t=>[t.who,t.note,C[t.cat][1],KN[t.kind],t.amount,t.couple?'กับแฟน':'',acc(t.acc)?aname(acc(t.acc)):noAcc(t)?'ไม่ระบุบัญชี':'',acc(t.acc2)?aname(acc(t.acc2)):''].join(' ').toLowerCase().includes(q));
@@ -268,10 +273,12 @@ const accOpts=()=>'<option value="">ไม่ระบุ</option>'+accs().map(a
 const lastAcc=()=>{const t=real.filter(t=>t.src==='hand'&&acc(t.acc)).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time))[0];return t?t.acc:accs().length===1?accs()[0].id:''};
 const short=v=>v>=1e6?(v/1e5).toFixed(v>=1e7?0:1).replace('.0','')+'k':String(Math.round(v/100));
 function extras(a){
- const by={};for(const t of a)if(t.kind==='out')by[+t.date.slice(8)]=(by[+t.date.slice(8)]||0)+sat(t.amount);
- const Y=+m.slice(0,4),M=+m.slice(5),n=new Date(Y,M,0).getDate(),X=Math.max(...Object.values(by),1),f=new Date(Y,M-1,1).getDay(),rgb=book==='me'?'124,143,232':'226,120,158';
- $('cal').innerHTML=WD.map(w=>`<span>${w}</span>`).join('')+'<i></i>'.repeat(f)+Array.from({length:n},(_,i)=>{const d=i+1,v=by[d],k=m+'-'+p2(d);return `<button data-d="${k}" class="${k===day()?'now':''}" ${v?`style="background:rgba(${rgb},${(.14+.5*Math.sqrt(v/X)).toFixed(2)})"`:'disabled'} aria-label="${d} ${MS[M-1]} จ่าย ${fm(v||0)} บาท">${d}${v?`<small>${short(v)}</small>`:''}</button>`}).join('');
- const past=m===day().slice(0,7)?new Date().getDate():m<day()?n:0,o=sum(a,'out');$('cavg').textContent=past&&o?'เฉลี่ยวันละ '+fm(Math.round(o/past/100)*100):'';
+ const by={};for(const t of a)if(t.kind==='out')by[t.date]=(by[t.date]||0)+sat(t.amount);
+ const cy=cyc(),[ra,rb]=Cycle.range(m,cy),D=Cycle.days(ra,rb),X=Math.max(...Object.values(by),1),f=new Date(+ra.slice(0,4),+ra.slice(5,7)-1,+ra.slice(8)).getDay(),rgb=book==='me'?'124,143,232':'226,120,158';
+ $('cal').innerHTML=WD.map(w=>`<span>${w}</span>`).join('')+'<i></i>'.repeat(f)+D.map((k,i)=>{const v=by[k],n=+k.slice(8);return `<button data-d="${k}" class="${k===day()?'now':''}" ${v?`style="background:rgba(${rgb},${(.14+.5*Math.sqrt(v/X)).toFixed(2)})"`:'disabled'} aria-label="${dm(k)} จ่าย ${fm(v||0)} บาท">${!i||n===1?`<em>${dm(k)}</em>`:n}${v?`<small>${short(v)}</small>`:''}</button>`}).join('');
+ const past=day()<ra?0:D.filter(k=>k<=day()).length,o=sum(a,'out');$('cavg').textContent=past&&o?'เฉลี่ยวันละ '+fm(Math.round(o/past/100)*100):'';
+ const np=Cycle.payday(m,cy),left=Math.round((new Date(+np.slice(0,4),+np.slice(5,7)-1,+np.slice(8))-new Date(+day().slice(0,4),+day().slice(5,7)-1,+day().slice(8)))/864e5);
+ $('cpay').hidden=!cy.on;$('cpay').textContent=`เงินเดือน${left<0?'ออกเมื่อ':'รอบหน้าออก'} ${WD[new Date(+np.slice(0,4),+np.slice(5,7)-1,+np.slice(8)).getDay()]}. ${dm(np)} ${ml(np.slice(0,7)).split(' ')[1]}${left>0?' อีก '+left+' วัน':left===0?' วันนี้':''}`;
  const cb=prefs.cb||{},L=Object.keys(C).filter(c=>C[c][0]==='out'&&cb[c]>0).map(c=>[c,sat(cb[c]),a.reduce((s,t)=>s+(t.kind==='out'&&t.cat===c?sat(t.amount):0),0)]).sort((x,y)=>y[2]/y[1]-x[2]/x[1]);
  $('cbl').innerHTML=L.map(([c,b,v])=>`<div class="cat">${ic(c)}<span>${C[c][1]}</span><b class="num" style="font-weight:600">${fm(v)} / ${fm(b)}</b><div class="bar"><i style="width:${Math.min(100,v/b*100)}%;background:${v>b?'#ee9a8d':C[c][2]}"></i></div><small class="num ${v>b?'ovr':''}">${v>b?'เกิน '+fm(v-b):'เหลือ '+fm(b-v)}</small></div>`).join('')||'<p class="note">ยังไม่ได้ตั้งงบรายหมวด เช่น อาหาร 6,000 หรือค่าแมว 1,500</p>'}
 const TF=Tax.F.filter(f=>f.length>2);
@@ -285,10 +292,16 @@ function savePrefs(n){load();const p={...prefs,...n};store(real,p);prefs=p}
 function saveTax(k,x){try{load();savePrefs({tax:{...prefs.tax,[Tax.YEAR]:{...taxV(),[k]:x}}});tax()}catch{bad()}}
 $('tform').innerHTML=Tax.F.map(([k,n,h,ty])=>!h?`<h3>${n}</h3>`:ty==='bool'?`<label class="sw"><span>${n}<small>${h}</small></span><input type="checkbox" role="switch" id="tx_${k}"></label>`:`<label class="f">${n}<small>${h}</small><input class="t num" id="tx_${k}" inputmode="${ty==='n'?'numeric':'decimal'}" placeholder="0" autocomplete="off"></label>`).join('');
 $('tform').onchange=e=>{const f=TF.find(f=>'tx_'+f[0]===e.target.id);if(!f)return;if(f[3]==='bool')return saveTax(f[0],e.target.checked);const n=e.target.value.trim()?parse(e.target.value):0;if(Number.isNaN(n)||n>1e9||(f[3]==='n'&&(n%1||n>f[4]))){e.target.setAttribute('aria-invalid',true);return toast('ช่อง “'+f[1]+'” ใส่ตัวเลขไม่ถูกต้อง ยังไม่ได้บันทึก')}e.target.removeAttribute('aria-invalid');e.target.value=n?n.toLocaleString('en-US'):'';saveTax(f[0],n)};
+function fillCyc(){const c=cyc();$('cyo').checked=c.on;$('cyb').hidden=!c.on;$('cyn').value=c.n;const k=day().slice(0,7);$('cyd').innerHTML=[-1,0,1,2,3].map(i=>Cycle.shift(k,i)).map(x=>`<label class="f">เงินเดือน ${ml(x)}${c.ov?.[x]?' (แก้เอง)':''}<input class="t" type="date" id="cy_${x}" data-k="${x}" value="${Cycle.payday(x,c)}"></label>`).join('')}
+function saveCyc(n){const now=m===per();try{savePrefs({cyc:{...cyc(),...n}});if(now)m=per();fillCyc();draw();toast('ปรับรอบเงินเดือนแล้ว')}catch{bad()}}
+$('cyo').onchange=e=>saveCyc({on:e.target.checked});
+$('cyn').onchange=e=>{const n=+e.target.value;if(!/^\d+$/.test(e.target.value.trim())||n>10){toast('ใส่ตัวเลข 0 ถึง 10');return fillCyc()}saveCyc({n})};
+$('cyd').onchange=e=>{const k=e.target.dataset.k,v=e.target.value,ov={...cyc().ov};if(v&&v.slice(0,7)!==k){toast('วันเงินออกต้องอยู่ในเดือน '+ml(k));return fillCyc()}if(v)ov[k]=v;else delete ov[k];saveCyc({ov})};
+const cleanCyc=c=>c&&typeof c==='object'?{on:!!c.on,n:Number.isInteger(c.n)&&c.n>=0&&c.n<=10?c.n:3,ov:Object.fromEntries(Object.entries(c.ov||{}).filter(([k,v])=>/^\d{4}-\d\d$/.test(k)&&/^\d{4}-\d\d-\d\d$/.test(v)&&v.startsWith(k)))}:undefined;
 $('cal').onclick=e=>{const d=e.target.closest('[data-d]')?.dataset.d;if(!d)return;$('find').value='';$('find').hidden=true;$('srch').setAttribute('aria-expanded',false);go('home');document.querySelector(`.day[data-day="${d}"]`)?.scrollIntoView()};
 $('cbe').onclick=()=>{$('cbh').textContent='งบแยกหมวด · '+label(book);$('cbx').textContent='';$('cbi').innerHTML=Object.keys(C).filter(c=>C[c][0]==='out').map(c=>`<label class="f">${C[c][1]}<input class="t num" id="cb_${c}" inputmode="decimal" placeholder="ไม่ตั้งงบ" autocomplete="off" value="${prefs.cb?.[c]||''}"></label>`).join('');$('cbd').showModal()};
 $('cbf').onsubmit=e=>{e.preventDefault();const cb={};for(const c of Object.keys(C)){const i=$('cb_'+c);if(!i||!i.value.trim())continue;const n=parse(i.value);if(Number.isNaN(n)){$('cbx').textContent='งบ “'+C[c][1]+'” ต้องเป็นตัวเลข';return i.focus()}if(n>0)cb[c]=n}try{savePrefs({cb});$('cbd').close();draw();toast('บันทึกงบแล้ว')}catch{$('cbx').textContent='บันทึกไม่สำเร็จ ลองอีกครั้ง'}};
-const left=t=>{const b=t.kind==='out'&&prefs.cb?.[t.cat];if(!b)return'';const v=sat(b)-inM(t.date.slice(0,7)).reduce((s,x)=>s+(x.kind==='out'&&x.cat===t.cat?sat(x.amount):0),0);return' · งบ'+C[t.cat][1]+(v<0?'เกิน ':'เหลือ ')+fm(Math.abs(v))};
+const left=t=>{const b=t.kind==='out'&&prefs.cb?.[t.cat];if(!b)return'';const v=sat(b)-inM(per(t.date)).reduce((s,x)=>s+(x.kind==='out'&&x.cat===t.cat?sat(x.amount):0),0);return' · งบ'+C[t.cat][1]+(v<0?'เกิน ':'เหลือ ')+fm(Math.abs(v))};
 function draw(){head();home();if(view==='sum')summary();if(view==='tax')tax();if(view==='bank')banks();
  const b=demo?['กำลังดูข้อมูลตัวอย่าง จะไม่ถูกบันทึก','ออก']:mode==='mem'?['หน้านี้บันทึกถาวรไม่ได้ รายการจะหายเมื่อปิด','']:late&&!ready&&real.length?['ข้อมูลอาจยังไม่ล่าสุด','']:null;
  $('ban').hidden=!b;if(b){$('bant').textContent=b[0];$('banb').textContent=b[1];$('banb').hidden=!b[1]}}
@@ -296,13 +309,13 @@ function go(v,push=1){view=['home','sum','bank','tax','me'].includes(v)?v:'home'
 // editor
 function paint(){for(const b of $('ek').children)b.setAttribute('aria-pressed',b.dataset.k===cur.kind);$('ecw').hidden=cur.kind==='move';$('cpw').hidden=cur.kind!=='out';paintAcc();$('ec').innerHTML=Object.keys(C).filter(c=>C[c][0]===cur.kind).map(c=>`<button type="button" data-c="${c}" aria-pressed="${c===cur.cat}">${C[c][1]}</button>`).join('')}
 function edit(t,isNew,v){cur={...t,isNew};$('edh').textContent=(isNew?'จดรายการ':'แก้ไขรายการ')+' · '+label(book);$('del').hidden=!!isNew;v??={amt:t.amount||'',who:t.who||'',dt:t.date,tm:t.time,note:t.note||''};for(const k in v)$(k).value=v[k];$('cp').checked=!!t.couple;$('ac').innerHTML=$('ac2').innerHTML=accOpts();$('ac').value=isNew?lastAcc():acc(t.acc)?t.acc:'';$('ac2').value=acc(t.acc2)?t.acc2:'';$('ee').textContent=t.check?(t.kind==='move'&&accs().length>1&&!(acc(t.acc)&&acc(t.acc2))?'เลือกบัญชีต้นทางและปลายทาง แล้วตรวจยอดก่อนบันทึก':'อ่านจากสลิปได้ไม่ชัด ตรวจยอดและวันที่ก่อนบันทึก'):'';cur.t0=v.tm;paint();if(!$('ed').open)$('ed').showModal();if(isNew)$('amt').focus()}
-const blank=()=>edit({id:nid(),kind:'out',cat:'food',date:m===day().slice(0,7)?day():m+'-01',time:clock()},true);
+const blank=()=>edit({id:nid(),kind:'out',cat:'food',date:m===per()?day():Cycle.range(m,cyc())[0],time:clock()},true);
 $('ek').onclick=e=>{const k=e.target.dataset.k;if(k){cur.kind=k;cur.cat=cat(cur.cat,k);paint()}};
 $('ec').onclick=e=>{if(e.target.dataset.c){cur.cat=e.target.dataset.c;paint()}};
 $('ef').onsubmit=async e=>{e.preventDefault();const n=parse($('amt').value);if(!(n>0))return $('ee').textContent='ใส่จำนวนเงินมากกว่า 0 ทศนิยมไม่เกิน 2 ตำแหน่ง',$('amt').focus();if(!$('dt').value)return $('ee').textContent='เลือกวันที่';if(!canSave())return $('ee').textContent='ข้อมูลยังโหลดไม่เสร็จ รอสักครู่แล้วลองใหม่';
  const old=all().find(x=>x.id===cur.id),tm=cur.isNew&&$('tm').value===cur.t0?clock():$('tm').value;
  const t={...(old||{}),id:cur.id,kind:cur.kind,cat:cat(cur.cat,cur.kind),amount:n,who:$('who').value.trim(),date:$('dt').value,time:tm||'00:00',note:$('note').value.trim(),check:false,couple:cur.kind==='out'&&$('cp').checked,acc:accs().length?$('ac').value:old?.acc||'',acc2:cur.kind!=='move'?'':accs().length?$('ac2').value:old?.acc2||'',src:old?.src||'hand'};
- if(t.kind==='move'&&t.acc&&t.acc===t.acc2)return $('ee').textContent='บัญชีต้นทางกับปลายทางต้องไม่ใช่บัญชีเดียวกัน';const s=e.submitter;if(s)s.disabled=true;try{await put(t);$('ed').close();m=t.date.slice(0,7);draw();toast('บันทึกแล้ว'+left(t))}catch{$('ee').textContent='บันทึกไม่สำเร็จ ลองอีกครั้ง'}finally{if(s)s.disabled=false}};
+ if(t.kind==='move'&&t.acc&&t.acc===t.acc2)return $('ee').textContent='บัญชีต้นทางกับปลายทางต้องไม่ใช่บัญชีเดียวกัน';const s=e.submitter;if(s)s.disabled=true;try{await put(t);$('ed').close();m=per(t.date);draw();toast('บันทึกแล้ว'+left(t))}catch{$('ee').textContent='บันทึกไม่สำเร็จ ลองอีกครั้ง'}finally{if(s)s.disabled=false}};
 $('del').onclick=async()=>{const t=all().find(x=>x.id===cur.id);if(!t)return;try{await rm(t.id);$('ed').close();toast('ลบรายการแล้ว','เลิกทำ',()=>put(t).catch(bad))}catch{$('ee').textContent='ลบไม่สำเร็จ ลองอีกครั้ง'}};
 // slips
 const lib=src=>new Promise((y,n)=>{const e=document.createElement('script');e.src=src;e.onload=y;e.onerror=()=>{e.remove();n({code:'net'})};document.head.append(e)});
@@ -344,7 +357,7 @@ async function run(){if(busy)return;busy=true;$('pick').disabled=true;let j,ok=0
   if(dupe(t)){j.t=t;j.s='dup'}else{try{await put(t)}catch{throw{code:'save'}}j.t=t;j.s='ok';ok++;last=t}
  }catch(e){j.s='err';j.msg=e.msg||EM[e.code]||'อ่านไม่สำเร็จ ลองอีกครั้ง';if(['rate_limited','not_granted','sampling_disabled','images_unavailable','session_expired'].includes(e.code))for(const x of jobs)if(x.s==='wait'){x.s='err';x.msg=j.msg}}drawJobs()}
  }finally{busy=false;$('pick').disabled=false}
- if(last){m=last.date.slice(0,7);draw();toast('ลงบัญชีให้แล้ว '+ok+' รายการ')}}
+ if(last){m=per(last.date);draw();toast('ลงบัญชีให้แล้ว '+ok+' รายการ')}}
 function add(fs){fs=[...fs].filter(f=>!f.type||f.type.startsWith('image/'));if(!fs.length)return;if(!canSave())return $('se').textContent='ข้อมูลยังโหลดไม่เสร็จ รอสักครู่แล้วลองใหม่';$('se').textContent='';if(!busy){jobs.forEach(j=>URL.revokeObjectURL(j.url));jobs=[]}jobs.push(...fs.map(f=>({f,url:URL.createObjectURL(f),s:'wait'})));drawJobs();run()}
 const slip=()=>{$('slh').textContent='อ่านสลิป · '+label(book);if(demo){demo=null;draw()}$('sl').showModal()};
 $('pick').onclick=()=>$('file').click();$('file').onchange=e=>{add(e.target.files);e.target.value=''};
@@ -356,9 +369,9 @@ function mk(){const t=[],n=day(),D=new Date();const A=(ago,kind,c,amount,who,tim
  A(0,'out','cafe',85,'ร้านกาแฟหัวมุม','08:12');A(0,'out','food',60,'ข้าวแกงป้าแดง','12:04');A(0,'move','move',3000,'บัญชีออมทรัพย์','09:30');A(1,'out','go',47,'รถไฟฟ้า','18:20');A(1,'out','shop',459.5,'ร้านของใช้ในบ้าน','19:02');A(2,'in','pay',32000,'บริษัท ตัวอย่าง จำกัด','06:00');A(2,'out','home',1284.36,'ค่าไฟฟ้า','10:15');A(3,'out','health',320,'ร้านยา','17:41');
  [30,61,92,122,153].forEach((g,i)=>{A(g,'out','food',6200+i*430,'อาหารรวม','12:00');A(g,'out','home',7100-i*250,'ค่าเช่าและบิล','09:00');A(g,'in','pay',32000,'บริษัท ตัวอย่าง จำกัด','06:00')});return t}
 // wiring
-$('home').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a,id=e.target.closest('[data-id]')?.dataset.id;if(a==='slip')slip();if(a==='demo'){demo=mk();m=day().slice(0,7);draw()}if(id){const t=all().find(x=>x.id===id);if(t)edit(t)}};
+$('home').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a,id=e.target.closest('[data-id]')?.dataset.id;if(a==='slip')slip();if(a==='demo'){demo=mk();m=per();draw()}if(id){const t=all().find(x=>x.id===id);if(t)edit(t)}};
 $('banb').onclick=()=>{demo=null;draw()};$('bslip').onclick=slip;$('badd').onclick=blank;
-$('prev').onclick=()=>{m=shift(m,-1);draw()};$('next').onclick=()=>{m=shift(m,1);draw()};$('mname').onclick=()=>{m=day().slice(0,7);draw()};
+$('prev').onclick=()=>{m=shift(m,-1);draw()};$('next').onclick=()=>{m=shift(m,1);draw()};$('mname').onclick=()=>{m=per();draw()};
 $('srch').onclick=()=>{const h=$('find').hidden=!$('find').hidden;$('srch').setAttribute('aria-expanded',!h);if(!h){go('home');$('find').focus()}else draw()};$('find').oninput=()=>{if(view!=='home')go('home');else home()};
 $('cpl').onclick=()=>{$('find').hidden=false;$('find').value='กับแฟน';$('srch').setAttribute('aria-expanded',true);go('home')};$('tabs').onclick=e=>{if(e.target.dataset.k){tab=e.target.dataset.k;summary()}};$('mon').onclick=e=>{const x=e.target.closest('[data-m]');if(x){m=x.dataset.m;draw()}};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h!==view)go(h,0)});
@@ -372,9 +385,9 @@ $('books').onclick=e=>{const b=e.target.closest('[data-b]');if(b)useBook(b.datas
 const nums=x=>Object.fromEntries(Object.entries(x&&typeof x==='object'?x:{}).filter(([k,v])=>/^\w{1,12}$/.test(k)&&(typeof v==='boolean'||(Number.isFinite(v)&&v>=0))));
 $('bak').onclick=()=>give('jod-slip-backup-'+day()+'.json',JSON.stringify({v:2,books:{me:read('me'),partner:read('partner')}}),'application/json');
 $('res').onclick=()=>$('rf').click();$('rf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text()),src=d.books||{[book]:d};let n=0,seen=false;const out=[];
- for(const b of Object.keys(KEYS)){const x=src[b];if(!x)continue;if(!Array.isArray(x.tx))throw 0;seen=true;const c=read(b)||{},old=(c.tx||[]).map(t=>clean(t.id,t)).filter(Boolean),ids=new Set(old.map(t=>t.id)),add=x.tx.filter(t=>t&&/^[\w-]{1,80}$/.test(t.id)).map(t=>clean(t.id,t)).filter(t=>t&&!ids.has(t.id)),o=c.prefs||{},q=x.prefs||{};n+=add.length;out.push([KEYS[b],JSON.stringify({v:1,tx:old.concat(add),prefs:{names:o.names||String(q.names||''),budget:o.budget||+q.budget||0,label:o.label||String(q.label||'').slice(0,20),cb:o.cb||nums(q.cb),hide:!!o.hide,accs:o.accs?.length?o.accs:cleanAccs(q.accs),tax:o.tax||(q.tax?.[Tax.YEAR]?{[Tax.YEAR]:nums(q.tax[Tax.YEAR])}:undefined)}})])}
+ for(const b of Object.keys(KEYS)){const x=src[b];if(!x)continue;if(!Array.isArray(x.tx))throw 0;seen=true;const c=read(b)||{},old=(c.tx||[]).map(t=>clean(t.id,t)).filter(Boolean),ids=new Set(old.map(t=>t.id)),add=x.tx.filter(t=>t&&/^[\w-]{1,80}$/.test(t.id)).map(t=>clean(t.id,t)).filter(t=>t&&!ids.has(t.id)),o=c.prefs||{},q=x.prefs||{};n+=add.length;out.push([KEYS[b],JSON.stringify({v:1,tx:old.concat(add),prefs:{names:o.names||String(q.names||''),budget:o.budget||+q.budget||0,label:o.label||String(q.label||'').slice(0,20),cb:o.cb||nums(q.cb),hide:!!o.hide,cyc:o.cyc||cleanCyc(q.cyc),accs:o.accs?.length?o.accs:cleanAccs(q.accs),tax:o.tax||(q.tax?.[Tax.YEAR]?{[Tax.YEAR]:nums(q.tax[Tax.YEAR])}:undefined)}})])}
  if(!seen)throw 0;for(const [k,v] of out)localStorage.setItem(k,v);demo=null;load();dirty=false;fill();showBook();draw();toast('กู้คืนแล้ว '+n+' รายการ')}catch{toast('ไฟล์นี้ใช้กู้คืนไม่ได้')}};
-function boot(){try{const b=localStorage.getItem('jod-slip-book');if(KEYS[b]){book=b;KEY=KEYS[b]}load();localStorage.setItem(KEY+'-t','1');mode='local'}catch{mode='mem'}ready=true;fill();showBook();draw();navigator.storage?.persist?.().catch(()=>{});if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});addEventListener('storage',()=>{try{load();showBook();draw()}catch{}});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!demo)draw()})}
+function boot(){try{const b=localStorage.getItem('jod-slip-book');if(KEYS[b]){book=b;KEY=KEYS[b]}load();localStorage.setItem(KEY+'-t','1');mode='local'}catch{mode='mem'}m=per();ready=true;fill();showBook();draw();navigator.storage?.persist?.().catch(()=>{});if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});addEventListener('storage',()=>{try{load();showBook();draw()}catch{}});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!demo)draw()})}
 go(location.hash.slice(1),0);boot();
 }
 </script></body></html>
