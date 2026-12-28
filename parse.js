@@ -78,13 +78,13 @@
     return { slip, amount, fee, date, time: tm ? p2(tm[1]) + ':' + tm[2] : '', ref: ref ? ref[1] : '', from: nm.from, to: nm.to, sure: !!(slip && labeled && amount && date && tm && nm.to), text: t };
   }
   // QR ท้ายสลิปธนาคารไทย: TLV แท็ก 00 > แท็กย่อย 02 คือเลขรายการ
-  function qrRef(s) {
-    const tlv = x => { const o = {}; let i = 0; while (i + 4 <= x.length) { const l = +x.slice(i + 2, i + 4); if (!(l > 0)) break; o[x.slice(i, i + 2)] = x.slice(i + 4, i + 4 + l); i += 4 + l; } return o; };
-    const a = tlv(String(s || ''))['00']; if (!a) return '';
-    const r = tlv(a)['02'] || ''; return /^[A-Za-z0-9]{8,40}$/.test(r) ? r : '';
-  }
+  const tlv = x => { const o = {}; let i = 0; while (i + 4 <= x.length) { const l = +x.slice(i + 2, i + 4); if (!(l > 0)) break; o[x.slice(i, i + 2)] = x.slice(i + 4, i + 4 + l); i += 4 + l; } return o; };
+  const qrPart = (s, tag) => { const a = tlv(String(s || ''))['00']; return (a && tlv(a)[tag]) || ''; };
+  function qrRef(s) { const r = qrPart(s, '02'); return /^[A-Za-z0-9]{8,40}$/.test(r) ? r : ''; }
+  // แท็กย่อย 01 คือรหัสธนาคารต้นทาง
+  function qrBank(s) { const b = qrPart(s, '01'); return qrRef(s) && /^\d{3}$/.test(b) ? b : ''; }
   const KEY = [['meow', /แมว|สัตวแพทย์|รักษาสัตว์|โรงพยาบาลสัตว์|สัตว์เลี้ยง|เพ็ทช็อป|\bpets?\b|petshop|\bvet\b/i], ['coop', /สหกรณ์/], ['union', /สหภาพ/], ['invest', /ลงทุน|หลักทรัพย์|กองทุน|บลจ|securities|asset management|\bdime\b/i], ['elec', /การไฟฟ้า|ค่าไฟ|ไฟฟ้านครหลวง|ไฟฟ้าส่วนภูมิภาค|electricity/i], ['net', /3bb|อินเทอร์เน็ต|ค่าเน็ต|fib(?:re|er)|broadband|internet/i], ['mobile', /\bais\b|\btrue ?move|\btrue\b|\bdtac\b|ทรูมูฟ|ดีแทค|แอดวานซ์|ค่าโทรศัพท์/i], ['cafe', /กาแฟ|คาเฟ่|คาเฟ|ชานม|cafe|coffee|amazon|starbucks|tea\b|เบเกอรี่/i], ['food', /อาหาร|ข้าว|ก๋วยเตี๋ยว|หมูกระทะ|ครัว|food|kitchen|restaurant|grabfood|lineman|ส้มตำ|ปิ้งย่าง|ชาบู/i], ['go', /น้ำมัน|ปตท|ptt|bangchak|บางจาก|shell|grab|bolt|bts|mrt|รถไฟ|ทางด่วน|easypass|taxi|แท็กซี่|จอดรถ/i], ['home', /ประปา|ค่าเช่า|หอพัก|นิติบุคคล/i], ['health', /ยา\b|ร้านยา|เภสัช|โรงพยาบาล|คลินิก|ทันต|pharmacy|hospital|clinic|fascino/i], ['fun', /netflix|spotify|youtube|steam|cinema|major|sf\s|เกม|disney/i], ['shop', /shopee|lazada|7-?eleven|เซเว่น|ซีพี|cp all|cpall|โลตัส|lotus|big\s?c|makro|แม็คโคร|tiktok|central|mr\.?\s?diy|watsons/i]];
   const guess = s => (KEY.find(k => k[1].test(s)) || [TITLE.test(s) && !/บริษัท|บจก|บมจ|หจก|ร้าน/.test(s) ? 'give' : 'other'])[0];
-  root.Slip = { parse, qrRef, guess };
+  root.Slip = { parse, qrRef, qrBank, guess };
   if (typeof module !== 'undefined') module.exports = root.Slip;
 })(typeof self !== 'undefined' ? self : globalThis);
