@@ -107,6 +107,11 @@ input.t,select.t{display:block;width:100%;height:48px;margin-top:6px;border:1px 
  <h2>รอบเงินเดือน</h2><label class="sw"><span>นับเดือนตามวันเงินเดือนออก</span><input type="checkbox" role="switch" id="cyo"></label>
  <div id="cyb"><label class="f">เงินออกก่อนวันสิ้นเดือนกี่วันทำการ<small>ไม่นับวันสิ้นเดือน เสาร์อาทิตย์ และวันหยุดราชการ</small><input class="t" id="cyn" inputmode="numeric" autocomplete="off"></label>
  <p class="note">วันเงินออกที่คำนวณได้ ถ้าบริษัทเลื่อนวัน แก้เฉพาะเดือนนั้นได้ ล้างช่องเพื่อกลับไปใช้วันที่คำนวณ</p><div id="cyd"></div></div>
+ <h2>รับสลิปอัตโนมัติ</h2><p class="note">คำสั่งลัดบน iPhone อ่านข้อความจากสลิป ส่งไปพักที่ฐานข้อมูลของคุณ แล้วแอปดึงมาลงพอร์ตนี้ตอนเปิด และลบออกจากที่พัก ระหว่างพักข้อความไม่ได้เข้ารหัสไว้</p>
+ <label class="f">Project URL<input class="t" id="au" placeholder="https://xxxx.supabase.co" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+ <label class="f">Publishable key<small>ใช้ key ที่ขึ้นต้น sb_publishable_ เท่านั้น ห้ามใช้ secret key</small><input class="t" id="ak" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+ <div class="row" style="justify-content:flex-start"><button class="pri" id="asv">บันทึกและทดสอบ</button><button class="sec" id="aoff" hidden>เลิกเชื่อมต่อ</button></div><p class="note" id="ast" role="status"></p>
+ <div id="acp" hidden><p class="note">คัดลอกค่าเหล่านี้ไปใส่ในคำสั่งลัด อย่าส่งรหัสกล่องให้คนอื่น</p><div class="row" style="justify-content:flex-start"><button class="sec" data-cp="url">คัดลอก URL</button><button class="sec" data-cp="key">คัดลอก key</button><button class="sec" data-cp="box">คัดลอกรหัสกล่อง</button></div></div>
  <h2>ข้อมูลของคุณ</h2><p>รายการและรูปสลิปไม่ถูกส่งออกจากเครื่องนี้ ถ้าลบไอคอนแอปหรือล้างข้อมูล Safari รายการจะหาย จึงควรสำรองไว้เป็นระยะ</p>
  <div class="row" style="justify-content:flex-start"><button class="sec" id="bak">สำรองข้อมูล</button><button class="sec" id="res">กู้คืนจากไฟล์สำรอง</button><button class="sec" id="csv">ส่งออก CSV</button></div><input type="file" id="rf" accept=".json,application/json" hidden>
  <h2>อัตโนมัติถึงแค่ไหน</h2><p>แอปนี้เปิดคลังรูปเองไม่ได้ คุณต้องกดเลือกสลิปก่อน จากนั้นการอ่านยอด วันที่ ผู้รับ จัดหมวด ตัดรายการซ้ำ และบันทึก แอปทำให้ทั้งหมด</p>
@@ -206,8 +211,8 @@ const KEYS={me:'jod-slip-v1',partner:'jod-slip-v1-partner'},LABEL={me:'ของ
 
 const read=b=>{try{return JSON.parse(localStorage.getItem(KEYS[b])||'null')}catch{return null}};
 const label=b=>(b===book?prefs.label:read(b)?.prefs?.label)||LABEL[b];
-function showBook(){document.documentElement.dataset.book=book;document.querySelector('meta[name=theme-color]').content=book==='me'?'#fdf0c8':'#fbdfe8';for(const b of $('books').children){b.textContent=label(b.dataset.b);b.setAttribute('aria-pressed',b.dataset.b===book)}fillTax();fillCyc();$('pwho').textContent='กำลังตั้งค่าพอร์ต “'+label(book)+'” แต่ละพอร์ตแยกรายการ ชื่อ และงบกัน'}
-function useBook(b){if(b===book||!KEYS[b])return;if(busy)return toast('รออ่านสลิปให้เสร็จก่อนสลับพอร์ต');const now=m===per();book=b;KEY=KEYS[b];demo=null;dirty=false;real=[];prefs={names:'',budget:0};$('toast').hidden=true;try{load();localStorage.setItem('jod-slip-book',b)}catch{}$('find').value='';$('find').hidden=true;$('srch').setAttribute('aria-expanded',false);if(!busy){jobs.forEach(j=>URL.revokeObjectURL(j.url));jobs=[];drawJobs()}if(now)m=per();fill();showBook();draw()}
+function showBook(){document.documentElement.dataset.book=book;document.querySelector('meta[name=theme-color]').content=book==='me'?'#fdf0c8':'#fbdfe8';for(const b of $('books').children){b.textContent=label(b.dataset.b);b.setAttribute('aria-pressed',b.dataset.b===book)}fillTax();fillCyc();fillAuto();$('pwho').textContent='กำลังตั้งค่าพอร์ต “'+label(book)+'” แต่ละพอร์ตแยกรายการ ชื่อ และงบกัน'}
+function useBook(b){if(b===book||!KEYS[b])return;if(busy)return toast('รออ่านสลิปให้เสร็จก่อนสลับพอร์ต');const now=m===per();book=b;KEY=KEYS[b];demo=null;dirty=false;real=[];prefs={names:'',budget:0};$('toast').hidden=true;try{load();localStorage.setItem('jod-slip-book',b)}catch{}$('find').value='';$('find').hidden=true;$('srch').setAttribute('aria-expanded',false);if(!busy){jobs.forEach(j=>URL.revokeObjectURL(j.url));jobs=[];drawJobs()}if(now)m=per();fill();showBook();draw();pull()}
 const store=(a=real,p=prefs)=>localStorage.setItem(KEY,JSON.stringify({v:1,tx:a,prefs:p}));
 const load=()=>{const d=JSON.parse(localStorage.getItem(KEY)||'null');real=(d?.tx||[]).map(t=>clean(t.id,t)).filter(Boolean);prefs={names:'',budget:0,...d?.prefs}};
 const put=async t=>{if(demo){demo=demo.filter(x=>x.id!==t.id).concat(t);draw();return}load();const a=real.filter(x=>x.id!==t.id).concat(t);store(a);real=a;draw()};
@@ -324,14 +329,16 @@ const worker=()=>wk||(wk=(async()=>{if(!window.jsQR)await lib('ocr/jsQR.js');if(
 async function canvas(f){const u=URL.createObjectURL(f);try{const im=new Image();im.src=u;await im.decode();const k=Math.min(2,1400/im.naturalWidth,Math.sqrt(4e6/(im.naturalWidth*im.naturalHeight))),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c}catch{throw{code:'image_rejected'}}finally{URL.revokeObjectURL(u)}}
 const nk=s=>String(s||'').toLowerCase().replace(/^(นางสาว|น\.?ส\.?|นาย|นาง|mr\.?|mrs\.?|miss|ms\.?)\s*/,'').replace(/[^a-z\u0e00-\u0e7f]/g,'');
 const mine=n=>{const a=nk(n);return a.length>3&&String(prefs.names||'').split(',').map(nk).some(b=>b.length>3&&(a.startsWith(b)||b.startsWith(a)))};
+const same=(x,y)=>{const a=nk(x),b=nk(y);return a.length>5&&b.length>5&&(a.startsWith(b)||b.startsWith(a))};
+function settle(r,qr,bank,ok){const a=mine(r.from),b=mine(r.to),kind=(a&&b)||same(r.from,r.to)?'move':b?'in':'out';
+ return{...r,bank,slip:r.slip||!!qr,ref:qr||r.ref,kind,cat:kind==='out'?Slip.guess(r.to):kind==='in'?'recv':'move',sure:r.sure&&ok}}
 async function readSlip(f){const w=await worker(),c=await canvas(f),x=c.getContext('2d'),im=x.getImageData(0,0,c.width,c.height);
  const qd=jsQR(im.data,c.width,c.height)?.data,qr=Slip.qrRef(qd);
  const d=im.data;for(let i=0;i<d.length;i+=4){let g=d[i]*.3+d[i+1]*.59+d[i+2]*.11;g=(g-128)*1.35+128;d[i]=d[i+1]=d[i+2]=g<0?0:g>255?255:g}x.putImageData(im,0,0);
  const {data}=await w.recognize(c),r=Slip.parse(data.text);
  if(r.slip&&!r.date){const P={tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'};try{await w.reinitialize('tha',1);await w.setParameters(P);const t=Slip.parse((await w.recognize(c)).data.text);if(t.date){r.date=t.date;r.time=r.time||t.time;r.sure=!!(r.labeled&&r.amount&&r.time&&r.to)}}catch{}try{await w.reinitialize(['tha','eng'],1);await w.setParameters(P)}catch{w.terminate();wk=null}}
  c.width=c.height=0;window.__ocr=r;
- const a=mine(r.from),b=mine(r.to),kind=a&&b?'move':b?'in':'out';
- return{...r,bank:Slip.qrBank(qd),slip:r.slip||!!qr,ref:qr||r.ref,kind,cat:kind==='out'?Slip.guess(r.to):kind==='in'?'recv':'move',sure:r.sure&&data.confidence>55}}
+ return settle(r,qr,Slip.qrBank(qd),data.confidence>55)}
 const EM={net:'โหลดตัวอ่านสลิปไม่ได้ ต่อเน็ตแล้วลองใหม่',image_rejected:'เปิดไฟล์นี้ไม่ได้ ใช้ JPG หรือ PNG',save:'อ่านได้แล้วแต่บันทึกไม่สำเร็จ'};
 const byBank=c=>{const L=c?accs().filter(a=>a.bank===c):[];return L.length===1?L[0].id:''};
 // หาบัญชีต้นทาง/ปลายทางจาก QR และชื่อธนาคารบนสลิป ถ้าไม่แน่ใจปล่อยว่าง
@@ -348,7 +355,7 @@ function norm(r){
  const [ac1,ac2]=slipAcc(r,kind);
  const fee=Number(r.fee)>0?Math.round(r.fee*100)/100:0;
  return{id:ref.length>7?'s-'+ref:nid(),ref,kind,cat:same?same.cat:cat(r.cat,kind),amount:n,who,date:d,time,note:[String(r.note||'').trim().slice(0,200),fee?'ค่าธรรมเนียม '+fee+' บาท (ไม่รวมในรายจ่าย)':''].filter(Boolean).join(' · '),check:ck||(kind==='move'&&accs().length>1&&!(ac1&&ac2)),fee,acc:ac1,acc2:ac2,src:'slip'}}
-const dupe=t=>all().find(x=>x.id===t.id||(t.time!=='00:00'&&x.date===t.date&&x.time===t.time&&sat(x.amount)===sat(t.amount)&&x.who===t.who&&(!x.ref||!t.ref)));
+const dupe=t=>all().find(x=>x.id===t.id||(t.time!=='00:00'&&x.date===t.date&&x.time===t.time&&sat(x.amount)===sat(t.amount)&&((x.who===t.who&&(!x.ref||!t.ref))||(x.src!==t.src&&[x.src,t.src].every(v=>v==='slip'||v==='auto')))));
 function drawJobs(){$('jobs').innerHTML=jobs.map((j,i)=>`<div class="job"><img src="${j.url}" alt=""><div>${j.t?esc(j.t.who||C[j.t.cat][1]):j.s==='err'?'อ่านไม่สำเร็จ':j.s==='run'?'กำลังอ่าน':'รอคิว'}<small>${j.t?esc((j.s==='dup'?'มีรายการนี้อยู่แล้ว ข้ามให้':C[j.t.cat][1]+' · '+(+j.t.date.slice(8))+' '+ml(j.t.date.slice(0,7)))+(j.t.check&&j.s==='ok'?' · ควรตรวจ':'')):esc(j.msg||'')}</small></div>${j.t?`<b class="num">${j.t.kind==='in'?'+':''}${fm(sat(j.t.amount))}</b>`:j.s==='err'?`<button class="sec" data-r="${i}">ลองใหม่</button>`:j.s==='run'?'<div class="spin"></div>':''}</div>`).join('')}
 let busy=false;
 async function run(){if(busy)return;busy=true;$('pick').disabled=true;let j,ok=0,last;try{
@@ -383,11 +390,33 @@ const clean=(id,d)=>{if(!d||!KN[d.kind]||!(d.amount>0)||!/^\d{4}-\d\d-\d\d$/.tes
 async function give(name,data,type){const f=new File([data],name,{type});if(navigator.canShare?.({files:[f]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')toast('ส่งออกไฟล์ไม่สำเร็จ')}return}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
 $('books').onclick=e=>{const b=e.target.closest('[data-b]');if(b)useBook(b.dataset.b)};
 const nums=x=>Object.fromEntries(Object.entries(x&&typeof x==='object'?x:{}).filter(([k,v])=>/^\w{1,12}$/.test(k)&&(typeof v==='boolean'||(Number.isFinite(v)&&v>=0))));
-$('bak').onclick=()=>give('jod-slip-backup-'+day()+'.json',JSON.stringify({v:2,books:{me:read('me'),partner:read('partner')}}),'application/json');
+$('bak').onclick=()=>give('jod-slip-backup-'+day()+'.json',JSON.stringify({v:2,books:{me:read('me'),partner:read('partner')}},(k,v)=>k==='auto'?undefined:v),'application/json');
 $('res').onclick=()=>$('rf').click();$('rf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text()),src=d.books||{[book]:d};let n=0,seen=false;const out=[];
- for(const b of Object.keys(KEYS)){const x=src[b];if(!x)continue;if(!Array.isArray(x.tx))throw 0;seen=true;const c=read(b)||{},old=(c.tx||[]).map(t=>clean(t.id,t)).filter(Boolean),ids=new Set(old.map(t=>t.id)),add=x.tx.filter(t=>t&&/^[\w-]{1,80}$/.test(t.id)).map(t=>clean(t.id,t)).filter(t=>t&&!ids.has(t.id)),o=c.prefs||{},q=x.prefs||{};n+=add.length;out.push([KEYS[b],JSON.stringify({v:1,tx:old.concat(add),prefs:{names:o.names||String(q.names||''),budget:o.budget||+q.budget||0,label:o.label||String(q.label||'').slice(0,20),cb:o.cb||nums(q.cb),hide:!!o.hide,cyc:o.cyc||cleanCyc(q.cyc),accs:o.accs?.length?o.accs:cleanAccs(q.accs),tax:o.tax||(q.tax?.[Tax.YEAR]?{[Tax.YEAR]:nums(q.tax[Tax.YEAR])}:undefined)}})])}
+ for(const b of Object.keys(KEYS)){const x=src[b];if(!x)continue;if(!Array.isArray(x.tx))throw 0;seen=true;const c=read(b)||{},old=(c.tx||[]).map(t=>clean(t.id,t)).filter(Boolean),ids=new Set(old.map(t=>t.id)),add=x.tx.filter(t=>t&&/^[\w-]{1,80}$/.test(t.id)).map(t=>clean(t.id,t)).filter(t=>t&&!ids.has(t.id)),o=c.prefs||{},q=x.prefs||{};n+=add.length;out.push([KEYS[b],JSON.stringify({v:1,tx:old.concat(add),prefs:{names:o.names||String(q.names||''),budget:o.budget||+q.budget||0,label:o.label||String(q.label||'').slice(0,20),cb:o.cb||nums(q.cb),hide:!!o.hide,cyc:o.cyc||cleanCyc(q.cyc),auto:o.auto,accs:o.accs?.length?o.accs:cleanAccs(q.accs),tax:o.tax||(q.tax?.[Tax.YEAR]?{[Tax.YEAR]:nums(q.tax[Tax.YEAR])}:undefined)}})])}
  if(!seen)throw 0;for(const [k,v] of out)localStorage.setItem(k,v);demo=null;load();dirty=false;fill();showBook();draw();toast('กู้คืนแล้ว '+n+' รายการ')}catch{toast('ไฟล์นี้ใช้กู้คืนไม่ได้')}};
-function boot(){try{const b=localStorage.getItem('jod-slip-book');if(KEYS[b]){book=b;KEY=KEYS[b]}load();localStorage.setItem(KEY+'-t','1');mode='local'}catch{mode='mem'}m=per();ready=true;fill();showBook();draw();navigator.storage?.persist?.().catch(()=>{});if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});addEventListener('storage',()=>{try{load();showBook();draw()}catch{}});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!demo)draw()})}
+// รับข้อความสลิปจากคำสั่งลัด
+const auto=()=>prefs.auto;
+async function rpc(c,fn,body){const h={apikey:c.key,'Content-Type':'application/json'};if(c.key.startsWith('eyJ'))h.Authorization='Bearer '+c.key;const x=new AbortController(),t=setTimeout(()=>x.abort(),12000);try{const r=await fetch(c.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(body),signal:x.signal});if(!r.ok)throw{status:r.status};const s=await r.text();return s?JSON.parse(s):null}finally{clearTimeout(t)}}
+let pulling=false;
+async function pull(){const c=auto();if(!c||pulling||busy||demo||document.hidden||mode!=='local')return;pulling=true;const bk0=book;let ok=0,no=0,last;try{
+ const L=await rpc(c,'slip_list',{k:c.box});if(!Array.isArray(L)||book!==bk0)return;const done=[];
+ for(const x of L){if(book!==bk0)return;let t=null;try{t=norm(settle(Slip.parse(String(x.body||'').slice(0,4000)),'','',true));t.src='auto'}catch{if(Slip.parse(String(x.body||'')).slip)no++}
+  if(t&&!dupe(t)){await put(t);ok++;last=t}done.push(x.id)}
+ if(done.length)await rpc(c,'slip_done',{k:c.box,ids:done});
+ $('ast').textContent='เชื่อมต่อแล้ว ตรวจล่าสุด '+clock();
+ if(ok||no){if(last)m=per(last.date);draw();toast((ok?'รับจากสลิปอัตโนมัติ '+ok+' รายการ':'')+(no?(ok?' · ':'')+'อ่านยอดไม่ออก '+no+' ใบ ให้อ่านจากคลังรูปเอง':''))}
+ }catch(e){$('ast').textContent=e?.status?'เชื่อมต่อไม่สำเร็จ ('+e.status+') ตรวจ URL key และคำสั่ง SQL':'ยังดึงสลิปไม่ได้ จะลองใหม่ตอนเปิดแอปครั้งหน้า'}finally{pulling=false}}
+function fillAuto(){const c=auto();$('au').value=c?.url||'';$('ak').value=c?.key||'';$('acp').hidden=$('aoff').hidden=!c;if(!c)$('ast').textContent='ยังไม่ได้เชื่อมต่อ'}
+$('asv').onclick=async()=>{const url=$('au').value.trim().replace(/\/(rest\/v1\/?)?$/,''),key=$('ak').value.trim(),say=x=>$('ast').textContent=x;
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url))return say('URL ต้องเป็นแบบ https://xxxx.supabase.co');
+ let role='';try{role=JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role}catch{}
+ if(key.startsWith('sb_secret_')||role==='service_role')return say('นี่คือ secret key ห้ามใช้ในแอป ให้ใช้ publishable key');
+ if(!/^(sb_publishable_|eyJ)[\w.-]{10,}$/.test(key))return say('key ไม่ถูกต้อง');
+ const box=auto()?.box||Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join(''),c={url,key,box},b0=book;$('asv').disabled=true;say('กำลังทดสอบ');
+ try{await rpc(c,'slip_list',{k:box});if(book!==b0)return;savePrefs({auto:c});fillAuto();say('เชื่อมต่อแล้ว');pull()}catch(e){say(e?.status===404?'เจอฐานข้อมูลแล้ว แต่ยังไม่ได้รันคำสั่ง SQL':e?.status?'เชื่อมต่อไม่สำเร็จ ('+e.status+') ตรวจ URL และ key':'ติดต่อฐานข้อมูลไม่ได้ ตรวจเน็ตและ URL')}finally{$('asv').disabled=false}};
+$('aoff').onclick=()=>{try{savePrefs({auto:undefined});fillAuto();toast('เลิกเชื่อมต่อแล้ว')}catch{bad()}};
+$('acp').onclick=async e=>{const k=e.target.dataset.cp,c=auto();if(!k||!c)return;try{await navigator.clipboard.writeText(k==='url'?c.url+'/rest/v1/rpc/slip_put':k==='key'?c.key:c.box);toast('คัดลอกแล้ว')}catch{toast('คัดลอกไม่ได้')}};
+function boot(){try{const b=localStorage.getItem('jod-slip-book');if(KEYS[b]){book=b;KEY=KEYS[b]}load();localStorage.setItem(KEY+'-t','1');mode='local'}catch{mode='mem'}m=per();ready=true;fill();showBook();draw();navigator.storage?.persist?.().catch(()=>{});if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});addEventListener('storage',()=>{try{load();showBook();draw()}catch{}});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!demo){draw();pull()}});addEventListener('online',pull);pull()}
 go(location.hash.slice(1),0);boot();
 }
 </script></body></html>

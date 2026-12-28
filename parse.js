@@ -71,6 +71,11 @@
         if (v > 0) { amount = v; labeled = true; }
       }
     });
+    // สลิปที่อ่านมาเป็นคอลัมน์: ป้าย จำนวนเงิน, ค่าธรรมเนียม มาก่อน แล้วค่อยเป็นตัวเลขตามลำดับ
+    if (!amount) {
+      const i = lines.findIndex((l, i) => has(l, /จำนวน|ยอดเงิน|ยอดโอน|ยอดชำระ|amount/) && !money(l).length && has(lines[i + 1] || '', /ค่าธรรม|fee/) && !money(lines[i + 1] || '').length);
+      if (i >= 0) { const v = lines.slice(i + 2, i + 8).filter(l => !has(l, /คงเหลือ|balance/)).flatMap(money); if (v[0] > 0) { amount = v[0]; fee = v[1] || 0; labeled = true; } }
+    }
     if (!amount) {
       const c = lines.filter(l => !has(l, /ค่าธรรม|fee|คงเหลือ|balance/)).flatMap(money).filter(v => v > 0);
       const u = [...new Set(c)]; amount = u.length ? Math.max(...u) : 0; labeled = u.length === 1;
@@ -78,7 +83,9 @@
     const date = findDate(t), tm = /(?:^|\D)([01]?\d|2[0-3])\s?[:.]\s?([0-5]\d)(?=\s*(?:น|:|$|\s))/m.exec(t.replace(MONEY, ' '));
     const ref = /(?:เลขที่รายการ|รหัสอ้างอิง|เลขที่อ้างอิง|หมายเลขอ้างอิง|เลขที่ทำรายการ|Ref(?:erence)?\.?(?:No\.?|ID)?|TransactionID)[:.\s]*([A-Za-z0-9]{10,40})/i.exec(flat.replace(/([A-Za-z0-9])(?=จำนวน|ค่าธรรม)/g, '$1 '));
     const nm = names(orig);
-    return { slip, amount, fee, date, time: tm ? p2(tm[1]) + ':' + tm[2] : '', ref: ref ? ref[1] : '', from: nm.from, to: nm.to, banks: banksIn(lines), labeled, sure: !!(slip && labeled && amount && date && tm && nm.to), text: t };
+    // ป้าย "รหัสอ้างอิง" อาจอ่านเพี้ยน จึงหารหัสที่มีทั้งตัวอักษรและตัวเลขแทน
+    const code = ref ? ref[1] : (t.match(/[A-Za-z0-9]{12,40}/g) || []).find(x => /[A-Za-z]/.test(x) && (x.match(/\d/g) || []).length > 3 && !/x{3}/i.test(x)) || '';
+    return { slip, amount, fee, date, time: tm ? p2(tm[1]) + ':' + tm[2] : '', ref: code, from: nm.from, to: nm.to, banks: banksIn(lines), labeled, sure: !!(slip && labeled && amount && date && tm && nm.to), text: t };
   }
   // QR ท้ายสลิปธนาคารไทย: TLV แท็ก 00 > แท็กย่อย 02 คือเลขรายการ
   const tlv = x => { const o = {}; let i = 0; while (i + 4 <= x.length) { const l = +x.slice(i + 2, i + 4); if (!(l > 0)) break; o[x.slice(i, i + 2)] = x.slice(i + 4, i + 4 + l); i += 4 + l; } return o; };
