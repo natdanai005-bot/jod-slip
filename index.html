@@ -14,6 +14,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:relative}
 .w{max-width:760px;margin-inline:auto;padding-inline:max(16px,env(safe-area-inset-left,0px))}
 .num{font-variant-numeric:tabular-nums}
+:root[data-book=partner]{--y:#ffb3cf}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="app">
@@ -22,6 +23,7 @@ header{background:var(--y);color:var(--yi);padding:max(6px,env(safe-area-inset-t
 header :focus-visible{outline-color:#1549b0}
 .mo{display:flex;align-items:center;justify-content:center;color:#1549b0;font-weight:600;font-size:18px}
 .mo button{display:grid;place-items:center}#mname{min-width:112px;padding:0 8px}
+.books{display:flex;gap:4px;background:#0000001c;border-radius:13px;padding:4px;margin:2px 0 10px}.books button{flex:1;border-radius:10px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 10px}.books [aria-pressed=true]{background:#fff;font-weight:600}
 .tot{display:flex;justify-content:space-between;align-items:end;gap:12px}
 .tot small{font-size:15px;display:block}.tot b{font-size:34px;line-height:1.15;font-weight:600}
 #find{width:100%;height:44px;border:0;border-radius:10px;background:#fff;color:#1a1c22;padding:0 14px;margin-top:10px}
@@ -32,6 +34,7 @@ main{overflow-y:auto;overscroll-behavior:contain;padding-bottom:96px}
 </style>
 <header><div class="w">
  <div class="mo"><button id="prev" aria-label="เดือนก่อน"><svg class="i"><path d="M15 5l-7 7 7 7"/></svg></button><button id="mname" title="กลับมาเดือนนี้"></button><button id="next" aria-label="เดือนถัดไป"><svg class="i"><path d="M9 5l7 7-7 7"/></svg></button></div>
+ <div class="books" id="books" role="group" aria-label="เลือกพอร์ต"><button data-b="me"></button><button data-b="partner"></button></div>
  <div class="tot"><div><small>ยอดใช้จ่าย</small><b class="num" id="total">0 ฿</b></div><button id="srch" aria-label="ค้นหา" aria-expanded="false"><svg class="i"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg></button></div>
  <input id="find" type="search" placeholder="ค้นหาร้าน คน หมวด หรือยอดเงินในเดือนนี้" aria-label="ค้นหา" hidden>
 </div></header>
@@ -71,7 +74,7 @@ input.t,select.t{display:block;width:100%;height:48px;margin-top:6px;border:1px 
 </div></section>
 <section id="me" hidden><div class="w">
  <h2 style="margin-top:0">ตั้งค่า</h2>
- <form id="pf"><label class="f">ชื่อของฉันตามที่ขึ้นในสลิป<small>ใช้แยกรายรับ รายจ่าย และการย้ายเงินระหว่างบัญชีตัวเอง ใส่ได้หลายชื่อ คั่นด้วยจุลภาค</small><input class="t" id="pn" placeholder="ชื่อ นามสกุล, NAME SURNAME" autocomplete="off"></label>
+ <p id="pwho"></p><form id="pf"><label class="f">ชื่อพอร์ต<input class="t" id="pl" maxlength="20" autocomplete="off"></label><label class="f">ชื่อเจ้าของพอร์ตตามที่ขึ้นในสลิป<small>ใช้แยกรายรับ รายจ่าย และการย้ายเงินระหว่างบัญชีตัวเอง ใส่ได้หลายชื่อ คั่นด้วยจุลภาค</small><input class="t" id="pn" placeholder="ชื่อ นามสกุล, NAME SURNAME" autocomplete="off"></label>
  <label class="f">งบต่อเดือน (บาท)<small>เว้นว่างได้ถ้ายังไม่ตั้งงบ</small><input class="t" id="pb" inputmode="decimal" placeholder="เช่น 30000" autocomplete="off"></label>
  <button class="pri">บันทึกการตั้งค่า</button></form>
  <h2>ข้อมูลของคุณ</h2><p>รายการและรูปสลิปไม่ถูกส่งออกจากเครื่องนี้ ถ้าลบไอคอนแอปหรือล้างข้อมูล Safari รายการจะหาย จึงควรสำรองไว้เป็นระยะ</p>
@@ -156,7 +159,12 @@ const ic=c=>`<span class="ic" style="background:${C[c][2]}"><svg class="i"><path
 let real=[],demo=null,prefs={names:'',budget:0},m=day().slice(0,7),view='home',tab='out',cur=null,ready=false,late=false,mode='load',jobs=[];
 const all=()=>demo||real,inM=(x=m)=>all().filter(t=>t.date.startsWith(x)),sum=(a,k)=>a.reduce((s,t)=>s+(t.kind===k?sat(t.amount):0),0);
 let tid;const toast=(t,b,f)=>{$('tt').textContent=t;$('tb').hidden=!b;$('tb').textContent=b||'';$('tb').onclick=()=>{$('toast').hidden=true;f?.()};$('toast').hidden=false;clearTimeout(tid);tid=setTimeout(()=>$('toast').hidden=true,7000)};
-const KEY='jod-slip-v1';
+const KEYS={me:'jod-slip-v1',partner:'jod-slip-v1-partner'},LABEL={me:'ของฉัน',partner:'ของแฟน'};
+let book='me',KEY=KEYS.me;
+const read=b=>{try{return JSON.parse(localStorage.getItem(KEYS[b])||'null')}catch{return null}};
+const label=b=>(b===book?prefs.label:read(b)?.prefs?.label)||LABEL[b];
+function showBook(){document.documentElement.dataset.book=book;document.querySelector('meta[name=theme-color]').content=book==='me'?'#ffd54a':'#ffb3cf';for(const b of $('books').children){b.textContent=label(b.dataset.b);b.setAttribute('aria-pressed',b.dataset.b===book)}$('pwho').textContent='กำลังตั้งค่าพอร์ต “'+label(book)+'” แต่ละพอร์ตแยกรายการ ชื่อ และงบกัน'}
+function useBook(b){if(b===book||!KEYS[b])return;if(busy)return toast('รออ่านสลิปให้เสร็จก่อนสลับพอร์ต');book=b;KEY=KEYS[b];demo=null;dirty=false;real=[];prefs={names:'',budget:0};$('toast').hidden=true;try{load();localStorage.setItem('jod-slip-book',b)}catch{}$('find').value='';$('find').hidden=true;$('srch').setAttribute('aria-expanded',false);if(!busy){jobs.forEach(j=>URL.revokeObjectURL(j.url));jobs=[];drawJobs()}fill();showBook();draw()}
 const store=(a=real,p=prefs)=>localStorage.setItem(KEY,JSON.stringify({v:1,tx:a,prefs:p}));
 const load=()=>{const d=JSON.parse(localStorage.getItem(KEY)||'null');real=(d?.tx||[]).map(t=>clean(t.id,t)).filter(Boolean);prefs={names:'',budget:0,...d?.prefs}};
 const put=async t=>{if(demo){demo=demo.filter(x=>x.id!==t.id).concat(t);draw();return}load();const a=real.filter(x=>x.id!==t.id).concat(t);store(a);real=a;draw()};
@@ -196,7 +204,7 @@ function draw(){head();home();if(view==='sum')summary();
 function go(v,push=1){view=['home','sum','me'].includes(v)?v:'home';for(const s of['home','sum','me'])$(s).hidden=s!==view;for(const b of $('nav').children)b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');$('fab').hidden=view==='me';$('main').scrollTop=0;if(push)try{location.hash=view}catch{}draw()}
 // editor
 function paint(){for(const b of $('ek').children)b.setAttribute('aria-pressed',b.dataset.k===cur.kind);$('ecw').hidden=cur.kind==='move';$('cpw').hidden=cur.kind!=='out';$('ec').innerHTML=Object.keys(C).filter(c=>C[c][0]===cur.kind).map(c=>`<button type="button" data-c="${c}" aria-pressed="${c===cur.cat}">${C[c][1]}</button>`).join('')}
-function edit(t,isNew,v){cur={...t,isNew};$('edh').textContent=isNew?'จดรายการ':'แก้ไขรายการ';$('del').hidden=!!isNew;v??={amt:t.amount||'',who:t.who||'',dt:t.date,tm:t.time,note:t.note||''};for(const k in v)$(k).value=v[k];$('cp').checked=!!t.couple;$('ee').textContent=t.check?'อ่านจากสลิปได้ไม่ชัด ตรวจยอดและวันที่ก่อนบันทึก':'';cur.t0=v.tm;paint();if(!$('ed').open)$('ed').showModal();if(isNew)$('amt').focus()}
+function edit(t,isNew,v){cur={...t,isNew};$('edh').textContent=(isNew?'จดรายการ':'แก้ไขรายการ')+' · '+label(book);$('del').hidden=!!isNew;v??={amt:t.amount||'',who:t.who||'',dt:t.date,tm:t.time,note:t.note||''};for(const k in v)$(k).value=v[k];$('cp').checked=!!t.couple;$('ee').textContent=t.check?'อ่านจากสลิปได้ไม่ชัด ตรวจยอดและวันที่ก่อนบันทึก':'';cur.t0=v.tm;paint();if(!$('ed').open)$('ed').showModal();if(isNew)$('amt').focus()}
 const blank=()=>edit({id:nid(),kind:'out',cat:'food',date:m===day().slice(0,7)?day():m+'-01',time:clock()},true);
 $('ek').onclick=e=>{const k=e.target.dataset.k;if(k){cur.kind=k;cur.cat=cat(cur.cat,k);paint()}};
 $('ec').onclick=e=>{if(e.target.dataset.c){cur.cat=e.target.dataset.c;paint()}};
@@ -239,7 +247,7 @@ async function run(){if(busy)return;busy=true;$('pick').disabled=true;let j,ok=0
  }finally{busy=false;$('pick').disabled=false}
  if(last){m=last.date.slice(0,7);draw();toast('ลงบัญชีให้แล้ว '+ok+' รายการ')}}
 function add(fs){fs=[...fs].filter(f=>!f.type||f.type.startsWith('image/'));if(!fs.length)return;if(!canSave())return $('se').textContent='ข้อมูลยังโหลดไม่เสร็จ รอสักครู่แล้วลองใหม่';$('se').textContent='';if(!busy){jobs.forEach(j=>URL.revokeObjectURL(j.url));jobs=[]}jobs.push(...fs.map(f=>({f,url:URL.createObjectURL(f),s:'wait'})));drawJobs();run()}
-const slip=()=>{if(demo){demo=null;draw()}$('sl').showModal()};
+const slip=()=>{$('slh').textContent='อ่านสลิป · '+label(book);if(demo){demo=null;draw()}$('sl').showModal()};
 $('pick').onclick=()=>$('file').click();$('file').onchange=e=>{add(e.target.files);e.target.value=''};
 $('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();add(e.dataTransfer.files)};
 addEventListener('paste',e=>{if($('sl').open&&e.clipboardData?.files.length)add(e.clipboardData.files)});
@@ -256,14 +264,17 @@ $('srch').onclick=()=>{const h=$('find').hidden=!$('find').hidden;$('srch').setA
 $('cpl').onclick=()=>{$('find').hidden=false;$('find').value='กับแฟน';$('srch').setAttribute('aria-expanded',true);go('home')};$('tabs').onclick=e=>{if(e.target.dataset.k){tab=e.target.dataset.k;summary()}};$('mon').onclick=e=>{const x=e.target.closest('[data-m]');if(x){m=x.dataset.m;draw()}};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h!==view)go(h,0)});
 for(const b of document.querySelectorAll('[data-x]'))b.onclick=()=>b.closest('dialog').close();
-let dirty=false;$('pf').oninput=()=>dirty=true;const fill=()=>{if(!dirty){$('pn').value=prefs.names||'';$('pb').value=prefs.budget||''}};
-$('pf').onsubmit=async e=>{e.preventDefault();const b=$('pb').value.trim()?parse($('pb').value):0;if(Number.isNaN(b))return toast('งบต้องเป็นตัวเลข');const n={names:$('pn').value.trim().slice(0,300),budget:b};try{store(real,n);prefs=n;dirty=false;draw();toast('บันทึกการตั้งค่าแล้ว')}catch{bad()}};
-$('csv').onclick=async()=>{if(!real.length)return toast('ยังไม่มีรายการให้ส่งออก');const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};const s='\ufeff'+[['วันที่','เวลา','ประเภท','หมวด','ร้าน/คน','จำนวนเงิน','กับแฟน','โน้ต','เลขอ้างอิง'],...[...real].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(t=>[t.date,t.time,KN[t.kind],C[t.cat][1],t.who,t.amount,t.couple?'ใช่':'',t.note,t.ref])].map(r=>r.map(q).join(',')).join('\r\n');give('expenses-'+day()+'.csv',s,'text/csv')};
+let dirty=false;$('pf').oninput=()=>dirty=true;const fill=()=>{if(!dirty){$('pl').value=label(book);$('pn').value=prefs.names||'';$('pb').value=prefs.budget||''}};
+$('pf').onsubmit=async e=>{e.preventDefault();const b=$('pb').value.trim()?parse($('pb').value):0;if(Number.isNaN(b))return toast('งบต้องเป็นตัวเลข');const n={names:$('pn').value.trim().slice(0,300),budget:b,label:$('pl').value.trim().slice(0,20)};try{store(real,n);prefs=n;dirty=false;fill();showBook();draw();toast('บันทึกการตั้งค่าแล้ว')}catch{bad()}};
+$('csv').onclick=async()=>{if(!real.length)return toast('ยังไม่มีรายการให้ส่งออก');const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};const s='\ufeff'+[['วันที่','เวลา','ประเภท','หมวด','ร้าน/คน','จำนวนเงิน','กับแฟน','โน้ต','เลขอ้างอิง'],...[...real].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(t=>[t.date,t.time,KN[t.kind],C[t.cat][1],t.who,t.amount,t.couple?'ใช่':'',t.note,t.ref])].map(r=>r.map(q).join(',')).join('\r\n');give('expenses-'+book+'-'+day()+'.csv',s,'text/csv')};
 const clean=(id,d)=>{if(!d||!KN[d.kind]||!(d.amount>0)||!/^\d{4}-\d\d-\d\d$/.test(d.date))return null;return{...d,id,amount:+d.amount,cat:cat(d.cat,d.kind),couple:d.kind==='out'&&d.couple===true,time:String(d.time||'00:00')}};
 async function give(name,data,type){const f=new File([data],name,{type});if(navigator.canShare?.({files:[f]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')toast('ส่งออกไฟล์ไม่สำเร็จ')}return}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
-$('bak').onclick=()=>give('jod-slip-backup-'+day()+'.json',JSON.stringify({v:1,tx:real,prefs}),'application/json');
-$('res').onclick=()=>$('rf').click();$('rf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.tx))throw 0;const inc=d.tx.filter(t=>t&&/^[\w-]{1,80}$/.test(t.id)).map(t=>clean(t.id,t)).filter(Boolean),ids=new Set(real.map(t=>t.id)),add=inc.filter(t=>!ids.has(t.id)),a=real.concat(add),p=prefs.names||prefs.budget?prefs:{names:String(d.prefs?.names||''),budget:+d.prefs?.budget||0};store(a,p);real=a;prefs=p;dirty=false;fill();draw();toast('กู้คืนแล้ว '+add.length+' รายการ')}catch{toast('ไฟล์นี้ใช้กู้คืนไม่ได้')}};
-function boot(){try{load();localStorage.setItem(KEY+'-t','1');mode='local'}catch{mode='mem'}ready=true;fill();draw();navigator.storage?.persist?.().catch(()=>{});if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});addEventListener('storage',()=>{try{load();draw()}catch{}});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!demo)draw()})}
+$('books').onclick=e=>{const b=e.target.closest('[data-b]');if(b)useBook(b.dataset.b)};
+$('bak').onclick=()=>give('jod-slip-backup-'+day()+'.json',JSON.stringify({v:2,books:{me:read('me'),partner:read('partner')}}),'application/json');
+$('res').onclick=()=>$('rf').click();$('rf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text()),src=d.books||{[book]:d};let n=0,seen=false;const out=[];
+ for(const b of Object.keys(KEYS)){const x=src[b];if(!x)continue;if(!Array.isArray(x.tx))throw 0;seen=true;const c=read(b)||{},old=(c.tx||[]).map(t=>clean(t.id,t)).filter(Boolean),ids=new Set(old.map(t=>t.id)),add=x.tx.filter(t=>t&&/^[\w-]{1,80}$/.test(t.id)).map(t=>clean(t.id,t)).filter(t=>t&&!ids.has(t.id)),o=c.prefs||{},q=x.prefs||{};n+=add.length;out.push([KEYS[b],JSON.stringify({v:1,tx:old.concat(add),prefs:{names:o.names||String(q.names||''),budget:o.budget||+q.budget||0,label:o.label||String(q.label||'').slice(0,20)}})])}
+ if(!seen)throw 0;for(const [k,v] of out)localStorage.setItem(k,v);demo=null;load();dirty=false;fill();showBook();draw();toast('กู้คืนแล้ว '+n+' รายการ')}catch{toast('ไฟล์นี้ใช้กู้คืนไม่ได้')}};
+function boot(){try{const b=localStorage.getItem('jod-slip-book');if(KEYS[b]){book=b;KEY=KEYS[b]}load();localStorage.setItem(KEY+'-t','1');mode='local'}catch{mode='mem'}ready=true;fill();showBook();draw();navigator.storage?.persist?.().catch(()=>{});if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});addEventListener('storage',()=>{try{load();showBook();draw()}catch{}});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!demo)draw()})}
 go(location.hash.slice(1),0);boot();
 }
 </script></body></html>
