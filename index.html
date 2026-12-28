@@ -171,7 +171,8 @@ fun:['out','บันเทิง','#d0c5f3','M4 5h16v14H4zM10 9l5 3-5 3z'],
 give:['out','โอนให้คนอื่น','#d3e8b5','M4 12h15M13 6l6 6-6 6'],
 other:['out','อื่นๆ','#d9d8e1','M6 12h.01M12 12h.01M18 12h.01'],
 pay:['in','เงินเดือน','#bfe5cd','M3 7h18v11H3zM12 10v5M7 7V5h10v2'],
-sell:['in','ขายของ','#b9dbf5','M4 10h16v10H4zM3 10l2-6h14l2 6M10 20v-5h4v5'],
+ot:['in','โอที','#b9dbf5','M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 3'],
+lend:['in','ปล่อยกู้','#dcc8f7','M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4'],
 recv:['in','รับโอน','#f3e6b8','M12 4v13M6 12l6 6 6-6M4 21h16'],
 oin:['in','รายรับอื่นๆ','#d9d8e1','M12 5v14M5 12h14'],
 move:['move','ย้ายเงิน','#f9e09a','M3 9h17l-5-5M21 15H4l5 5']};
@@ -234,7 +235,7 @@ function fillTax(){const v=taxV();for(const [k,,,ty] of TF){const e=$('tx_'+k);i
 function tax(){const v=taxV(),x=Tax.calc(v),b=n=>fm(sat(n));
  $('tres').innerHTML=x.inc?`<span>${x.diff<0?'น่าจะได้เงินคืน':x.diff>0?'น่าจะต้องจ่ายเพิ่ม':x.tax?'ภาษีถูกหักครบพอดี':'ไม่ต้องเสียภาษี'}</span><b class="big">${b(Math.abs(x.diff))} ฿</b><dl><dt>ภาษีทั้งปี</dt><dd>${b(x.tax)}</dd><dt>หักค่าใช้จ่าย</dt><dd>${b(x.exp)}</dd><dt>ลดหย่อนรวม</dt><dd>${b(x.ded)}</dd><dt>เงินได้สุทธิ</dt><dd>${b(x.net)}</dd><dt>ฐานภาษีสูงสุด</dt><dd>${Math.round(x.rate*100)}%</dd></dl>`:'<b style="font-weight:600">ใส่เงินเดือนทั้งปีเพื่อเริ่มประมาณ</b><br>ยิ่งใส่ลดหย่อนครบ ตัวเลขยิ่งใกล้จริง';
  $('troom').innerHTML=x.inc?`<h3>เพดานลดหย่อนที่ยังไม่ได้ใช้</h3><p class="note num">Thai ESG ${b(x.room.esg)} · RMF ${b(x.room.rmf)} · ประกันชีวิตและสุขภาพ ${b(x.room.lh)} (สุขภาพไม่เกิน ${b(x.room.health)})</p>`:'';
- const p=real.filter(t=>t.kind==='in'&&t.cat==='pay'&&t.date.startsWith(String(Tax.YEAR-543))).reduce((s,t)=>s+sat(t.amount),0);$('tuse').hidden=!p||!!v.inc;$('tuse').textContent='ใช้ยอดเงินเดือนที่จดไว้ '+fm(p)+' ไปก่อน';$('tuse').onclick=()=>{saveTax('inc',p/100);fillTax();toast('ยอดนี้เป็นเงินที่เข้าบัญชี ควรแก้ตามใบ 50 ทวิ')}}
+ const p=real.filter(t=>t.kind==='in'&&(t.cat==='pay'||t.cat==='ot')&&t.date.startsWith(String(Tax.YEAR-543))).reduce((s,t)=>s+sat(t.amount),0);$('tuse').hidden=!p||!!v.inc;$('tuse').textContent='ใช้ยอดเงินเดือนและโอทีที่จดไว้ '+fm(p)+' ไปก่อน';$('tuse').onclick=()=>{saveTax('inc',p/100);fillTax();toast('ยอดนี้เป็นเงินที่เข้าบัญชี ควรแก้ตามใบ 50 ทวิ')}}
 function savePrefs(n){load();const p={...prefs,...n};store(real,p);prefs=p}
 function saveTax(k,x){try{load();savePrefs({tax:{...prefs.tax,[Tax.YEAR]:{...taxV(),[k]:x}}});tax()}catch{bad()}}
 $('tform').innerHTML=Tax.F.map(([k,n,h,ty])=>!h?`<h3>${n}</h3>`:ty==='bool'?`<label class="sw"><span>${n}<small>${h}</small></span><input type="checkbox" role="switch" id="tx_${k}"></label>`:`<label class="f">${n}<small>${h}</small><input class="t num" id="tx_${k}" inputmode="${ty==='n'?'numeric':'decimal'}" placeholder="0" autocomplete="off"></label>`).join('');
