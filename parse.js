@@ -60,7 +60,9 @@
   const banksIn = lines => lines.map(l => { const b = BANKS.find(b => has(l, b[1])); return b && b[0]; }).filter(Boolean);
   function parse(raw) {
     const orig = tidy(digits(raw)).split('\n').map(l => l.trim().replace(/\s+/g, ' ')).filter(Boolean), lines = orig.map(join), t = lines.join('\n'), flat = squash(t);
-    const slip = has(flat, /สำเร็จ|สลิป|โอนเงิน|ชำระ|จ่ายเงิน|เติมเงิน|successful|transfer|payment/);
+    // ต้องมีหลักฐานว่าจ่ายสำเร็จแล้ว ไม่ใช่ QR หรือใบแจ้งยอดที่รอจ่าย
+    const done = has(flat, /สำเร็จ|successful|completed|e-?slip|สลิป/) && !has(flat, /ไม่สำเร็จ|unsuccessful/);
+    const ask = has(flat, /สแกนเพื่อ|สแกนqr|scanto|scanqr|qrพร้อมเพย์|thaiqrpayment|ยอดที่ต้องชำระ|ต้องชำระ|ครบกำหนด|กรุณาชำระ|รอชำระ|เพื่อชำระ|duedate|amountdue/);
     let amount = 0, labeled = false, fee = 0;
     lines.forEach((l, i) => {
       const s = squash(l);
@@ -85,7 +87,8 @@
     const nm = names(orig);
     // ป้าย "รหัสอ้างอิง" อาจอ่านเพี้ยน จึงหารหัสที่มีทั้งตัวอักษรและตัวเลขแทน
     const code = ref ? ref[1] : (t.match(/[A-Za-z0-9]{12,40}/g) || []).find(x => /[A-Za-z]/.test(x) && (x.match(/\d/g) || []).length > 3 && !/x{3}/i.test(x)) || '';
-    return { slip, amount, fee, date, time: tm ? p2(tm[1]) + ':' + tm[2] : '', ref: code, from: nm.from, to: nm.to, banks: banksIn(lines), labeled, sure: !!(slip && labeled && amount && date && tm && nm.to), text: t };
+    const slip = done || !!(!ask && code && date && tm && nm.from && nm.to);
+    return { slip, ask: ask && !done, amount, fee, date, time: tm ? p2(tm[1]) + ':' + tm[2] : '', ref: code, from: nm.from, to: nm.to, banks: banksIn(lines), labeled, sure: !!(slip && labeled && amount && date && tm && nm.to), text: t };
   }
   // QR ท้ายสลิปธนาคารไทย: TLV แท็ก 00 > แท็กย่อย 02 คือเลขรายการ
   const tlv = x => { const o = {}; let i = 0; while (i + 4 <= x.length) { const l = +x.slice(i + 2, i + 4); if (!(l > 0)) break; o[x.slice(i, i + 2)] = x.slice(i + 4, i + 4 + l); i += 4 + l; } return o; };

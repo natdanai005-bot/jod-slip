@@ -438,7 +438,7 @@ function slipAcc(r,kind){const L=Array.isArray(r.banks)?r.banks:[],src=r.bank||(
  if(kind==='in')return[byBank(dst),''];const a=byBank(src);if(kind!=='move')return[a,''];
  let b=byBank(dst);if(!b&&a&&(!dst||dst==='pp')){const o=accs().filter(x=>x.id!==a&&!['cash','coop','etc'].includes(x.bank));if(o.length===1)b=o[0].id}return[a,b===a?'':b]}
 function norm(r){
- if(!r||r.slip!==true)throw{msg:'ไม่ใช่สลิปโอนเงินที่สำเร็จ'};
+ if(!r||r.slip!==true)throw{msg:r?.ask?'เป็น QR หรือใบแจ้งยอดที่ยังไม่ได้จ่าย ไม่ใช่สลิป':'ไม่ใช่สลิปโอนเงินที่สำเร็จ'};
  const n=typeof r.amount==='number'?Math.round(r.amount*100)/100:parse(r.amount);if(!(n>0))throw{msg:'อ่านยอดเงินไม่ออก กดจดเองได้'};
  let d=/^\d{4}-\d\d-\d\d$/.test(r.date)?r.date:'',ck=r.sure!==true;if(d){let y=+d.slice(0,4);if(y>2400)d=(y-543)+d.slice(4);const D=new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8));if(day(D)!==d||d>day()||+d.slice(0,4)<2015)d=''}
  if(!d){d=day();ck=true}
@@ -446,7 +446,7 @@ function norm(r){
  const same=who&&all().filter(t=>t.who===who&&t.kind===kind).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time))[0];
  const [ac1,ac2]=slipAcc(r,kind);
  const fee=Number(r.fee)>0?Math.round(r.fee*100)/100:0;
- return{id:ref.length>7?'s-'+ref:nid(),ref,kind,cat:same?same.cat:cat(r.cat,kind),amount:n,who,date:d,time,note:[String(r.note||'').trim().slice(0,200),fee?'ค่าธรรมเนียม '+fee+' บาท (ไม่รวมในรายจ่าย)':''].filter(Boolean).join(' · '),check:ck||(kind==='move'&&accs().length>1&&!(ac1&&ac2)),fee,acc:ac1,acc2:ac2,src:'slip'}}
+ return{id:ref.length>7?'s-'+ref:nid(),ref,kind,cat:same?same.cat:cat(r.cat,kind),amount:n,who,date:d,time,note:[String(r.note||'').trim().slice(0,200),fee?'ค่าธรรมเนียม '+fee+' บาท (ไม่รวมในรายจ่าย)':''].filter(Boolean).join(' · '),check:ck||(kind==='in'&&!who)||(kind==='move'&&accs().length>1&&!(ac1&&ac2)),fee,acc:ac1,acc2:ac2,src:'slip'}}
 const loose=t=>['other','give'].includes(t.cat)&&sat(t.amount)%100!==0;
 const slipFor=(f,am,date)=>all().find(x=>(x.src==='auto'||x.src==='slip')&&x.kind==='out'&&kd(x)==='out'&&loose(x)&&x.fix!=='no'&&sat(x.amount)===sat(am)&&per(x.date)===per(date));
 const linkSlip=async(x,f,note)=>{const old={...x};await put({...x,cat:f.cat,fix:f.id,note:x.note||note||''});toast('ติ๊ก'+f.name+' โดยใช้สลิป '+(x.who||fm(sat(x.amount)))+' ที่มีอยู่แล้ว','เลิกทำ',()=>put(old).catch(bad))};
