@@ -233,7 +233,7 @@ const cyc=()=>prefs.cyc||{on:book==='me',n:3,ov:{}},per=(d=day())=>Cycle.period(
 const dm=d=>+d.slice(8)+' '+MS[+d.slice(5,7)-1];
 const all=()=>demo||real,inM=(x=m)=>{const [a,b]=Cycle.range(x,cyc());return all().filter(t=>t.date>=a&&t.date<=b)},sum=(a,k)=>a.reduce((s,t)=>s+(kd(t)===k?sat(t.amount):0),0);
 // รายจ่ายประจำ: due 1-31, 'pay' = วันเงินเดือนออก, 0 = ยังไม่ตั้ง / ded = หักจากเงินเดือน
-const FXD=[['mobile','ค่ามือถือ'],['net','ค่าเน็ต'],['union','ค่าสหภาพแรงงาน'],['coop','ค่าสหกรณ์ออมทรัพย์'],['shopee','Shopee'],['card','บัตรเครดิต'],['pvd','กองทุนสำรองเลี้ยงชีพ']].map(([c,n])=>({id:'f-'+c,cat:c,name:n,amt:0,due:c==='pvd'?'pay':0,ded:c==='pvd',acc:''}));
+const FXD=[['mobile','ค่ามือถือ'],['net','ค่าเน็ต'],['union','ค่าสหภาพแรงงาน'],['coop','ค่าสหกรณ์ออมทรัพย์'],['shopee','Shopee'],['card','บัตรเครดิต'],['pvd','กองทุนสำรองเลี้ยงชีพ']].map(([c,n])=>({id:'f-'+c,cat:c,name:n,amt:0,due:['pvd','coop','union'].includes(c)?'pay':0,ded:['pvd','coop','union'].includes(c),acc:''}));
 const fixes=()=>prefs.fix||(book==='me'?FXD:[]),fixOf=t=>t.kind==='out'&&t.fix!=='no'?fixes().filter(f=>f.cat===t.cat):[];
 const kd=t=>fixOf(t).length?'fix':t.kind,TN={out:'รายวัน',fix:'ประจำ',in:'รายรับ',move:'ย้ายเงิน'};
 let tid;const toast=(t,b,f)=>{$('tt').textContent=t;$('tb').hidden=!b;$('tb').textContent=b||'';$('tb').onclick=()=>{$('toast').hidden=true;f?.()};$('toast').hidden=false;clearTimeout(tid);tid=setTimeout(()=>$('toast').hidden=true,7000)};
@@ -354,7 +354,10 @@ $('ff').onsubmit=e=>{e.preventDefault();const v=$('fa').value.trim(),n=v?parse(v
   if(!Number.isInteger(n)||n<1||n>120)return er('จำนวนงวดของ '+p.name+' ต้องเป็น 1 ถึง 120','fw_t');
   const old=p.s&&String(mdiff(p.s,per())+1)===String(p.k).trim();if(!old&&(!Number.isInteger(k)||k<1||k>n))return er('งวดที่ของ '+p.name+' ต้องอยู่ระหว่าง 1 ถึง '+n,'fw_k');f.parts.push({name:String(p.name).trim().slice(0,40),amt:am,n,s:old?p.s:shift(per(),1-k)})}}
  if($('fp').checked&&!f.ded){const p={...fe.plan};for(const i of $('fpl').querySelectorAll('input')){const x=i.value.trim();if(!x){delete p[i.dataset.k];continue}const n=parse(x);if(!(n>0)){$('fe').textContent='ยอดของ '+ml(i.dataset.k)+' ต้องเป็นตัวเลขมากกว่า 0';return i.focus()}p[i.dataset.k]=n}if(!Object.keys(p).length)return $('fe').textContent='ใส่ยอดอย่างน้อย 1 เดือน หรือปิดตารางผ่อน';f.plan=p}
- try{load();const L=fixes();savePrefs({fix:L.some(x=>x.id===f.id)?L.map(x=>x.id===f.id?f:x):[...L,f]});$('fd').close();draw();toast('บันทึกรายการประจำแล้ว')}catch{$('fe').textContent='บันทึกไม่สำเร็จ ลองอีกครั้ง'}};
+ try{load();const L=fixes(),bb=book,p={...prefs,fix:L.some(x=>x.id===f.id)?L.map(x=>x.id===f.id?f:x):[...L,f]};
+  // หักจากเงินเดือน: รายการที่เคยติ๊กไว้ในรอบนี้เป็นการนับซ้ำ จึงเอาออก
+  const dup=f.ded?real.filter(t=>t.src==='tick'&&t.fix===f.id&&per(t.date)===per()):[],a=real.filter(t=>!dup.includes(t));store(a,p);real=a;prefs=p;$('fd').close();draw();
+  dup.length?toast('บันทึกแล้ว และเอายอดที่ติ๊กซ้ำออก '+fm(dup.reduce((s,t)=>s+sat(t.amount),0)),'เลิกทำ',async()=>{if(book===bb)try{for(const t of dup)await put(t)}catch{bad()}}):toast('บันทึกรายการประจำแล้ว')}catch{$('fe').textContent='บันทึกไม่สำเร็จ ลองอีกครั้ง'}};
 $('fdel').onclick=()=>{try{load();const old=fixes(),bb=book;savePrefs({fix:old.filter(x=>x.id!==fe.id)});$('fd').close();draw();toast('ลบแล้ว รายจ่ายหมวดนี้จะกลับไปนับรายวัน','เลิกทำ',()=>{if(book===bb)try{savePrefs({fix:old});draw()}catch{bad()}})}catch{bad()}};
 $('fxc').onclick=$('fxgo').onclick=()=>go('fix');$('fxb').onclick=()=>go('home');$('fxn').onclick=()=>editFix();
 $('fxl').onclick=e=>{const t=e.target.closest('[data-t]')?.dataset.t,f=e.target.closest('[data-f]')?.dataset.f;if(t)tickFix(t);else if(f)editFix(fixes().find(x=>x.id===f))};
