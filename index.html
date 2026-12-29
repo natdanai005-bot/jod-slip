@@ -338,6 +338,7 @@ async function tickFix(id){const o=fixState().find(o=>o.f.id===id);if(!o)return;
  if(f.ded)return toast('รายการนี้หักจากเงินเดือน ติ๊กให้เองทุกรอบ');
  const [a,b]=Cycle.range(m,cyc()),t={id:nid(),kind:'out',cat:f.cat,amount:am,who:f.name,date:m===per()?day():o.due||(b<day()?b:a),time:clock(),note:o.parts.length?'รวม'+o.parts.map(p=>p.name+' '+fm(sat(p.amt))+(p.n?' งวด '+p.k+'/'+p.n:'')).join(', '):'',fix:f.id,acc:acc(f.acc)?f.acc:'',acc2:'',src:'tick'};
  if(!am||o.min){edit(t,true);if(f.acc&&acc(f.acc))$('ac').value=f.acc;return}
+ const sl=slipFor(f,am,t.date);if(sl)try{return await linkSlip(sl,f,t.note)}catch{return bad()}
  try{await put(t);toast('จ่าย'+f.name+'แล้ว '+fm(sat(am)),'เลิกทำ',()=>rm(t.id).catch(bad))}catch{bad()}}
 let fe=null;$('fc').innerHTML=Object.keys(C).filter(c=>C[c][0]==='out').map(c=>`<option value="${c}">${C[c][1]}</option>`).join('');
 $('fu').innerHTML='<option value="0">ยังไม่ตั้ง</option><option value="pay">วันเงินเดือนออก</option>'+Array.from({length:31},(_,i)=>`<option value="${i+1}">${i===30?'วันสิ้นเดือน':'วันที่ '+(i+1)}</option>`).join('');
@@ -411,7 +412,7 @@ $('ec').onclick=e=>{if(e.target.dataset.c){cur.cat=e.target.dataset.c;paint()}};
 $('ef').onsubmit=async e=>{e.preventDefault();const n=parse($('amt').value);if(!(n>0))return $('ee').textContent='ใส่จำนวนเงินมากกว่า 0 ทศนิยมไม่เกิน 2 ตำแหน่ง',$('amt').focus();if(!$('dt').value)return $('ee').textContent='เลือกวันที่';if(!canSave())return $('ee').textContent='ข้อมูลยังโหลดไม่เสร็จ รอสักครู่แล้วลองใหม่';
  const old=all().find(x=>x.id===cur.id),tm=cur.isNew&&$('tm').value===cur.t0?clock():$('tm').value;
  const t={...(old||{}),id:cur.id,kind:cur.kind,cat:cat(cur.cat,cur.kind),amount:n,who:$('who').value.trim(),date:$('dt').value,time:tm||'00:00',note:$('note').value.trim(),check:false,couple:cur.kind==='out'&&$('cp').checked,acc:accs().length?$('ac').value:old?.acc||'',acc2:cur.kind!=='move'?'':accs().length?$('ac2').value:old?.acc2||'',fix:cur.kind==='out'&&!$('fxw').hidden?$('fxs').value:'',src:old?.src||(cur.src==='tick'?'tick':'hand')};
- if(t.kind==='move'&&t.acc&&t.acc===t.acc2)return $('ee').textContent='บัญชีต้นทางกับปลายทางต้องไม่ใช่บัญชีเดียวกัน';const s=e.submitter;if(s)s.disabled=true;try{await put(t);$('ed').close();m=per(t.date);draw();toast('บันทึกแล้ว'+left(t))}catch{$('ee').textContent='บันทึกไม่สำเร็จ ลองอีกครั้ง'}finally{if(s)s.disabled=false}};
+ if(t.kind==='move'&&t.acc&&t.acc===t.acc2)return $('ee').textContent='บัญชีต้นทางกับปลายทางต้องไม่ใช่บัญชีเดียวกัน';const s=e.submitter,ff=cur.isNew&&cur.src==='tick'&&fixes().find(f=>f.id===t.fix),sl=ff&&slipFor(ff,t.amount,t.date);if(sl){try{await linkSlip(sl,ff,t.note);$('ed').close()}catch{$('ee').textContent='บันทึกไม่สำเร็จ ลองอีกครั้ง'}return}if(s)s.disabled=true;try{await put(t);$('ed').close();m=per(t.date);draw();toast('บันทึกแล้ว'+left(t))}catch{$('ee').textContent='บันทึกไม่สำเร็จ ลองอีกครั้ง'}finally{if(s)s.disabled=false}};
 $('del').onclick=async()=>{const t=all().find(x=>x.id===cur.id);if(!t)return;try{await rm(t.id);$('ed').close();toast('ลบรายการแล้ว','เลิกทำ',()=>put(t).catch(bad))}catch{$('ee').textContent='ลบไม่สำเร็จ ลองอีกครั้ง'}};
 // slips
 const lib=src=>new Promise((y,n)=>{const e=document.createElement('script');e.src=src;e.onload=y;e.onerror=()=>{e.remove();n({code:'net'})};document.head.append(e)});
@@ -446,7 +447,10 @@ function norm(r){
  const [ac1,ac2]=slipAcc(r,kind);
  const fee=Number(r.fee)>0?Math.round(r.fee*100)/100:0;
  return{id:ref.length>7?'s-'+ref:nid(),ref,kind,cat:same?same.cat:cat(r.cat,kind),amount:n,who,date:d,time,note:[String(r.note||'').trim().slice(0,200),fee?'ค่าธรรมเนียม '+fee+' บาท (ไม่รวมในรายจ่าย)':''].filter(Boolean).join(' · '),check:ck||(kind==='move'&&accs().length>1&&!(ac1&&ac2)),fee,acc:ac1,acc2:ac2,src:'slip'}}
-const merge=t=>{const k=t.kind==='out'&&all().find(x=>x.src==='tick'&&x.cat===t.cat&&sat(x.amount)===sat(t.amount)&&per(x.date)===per(t.date));return k?{...t,id:k.id,fix:k.fix,note:[k.note,t.note].filter(Boolean).join(' · '),acc:t.acc||k.acc}:t};
+const loose=t=>['other','give'].includes(t.cat)&&sat(t.amount)%100!==0;
+const slipFor=(f,am,date)=>all().find(x=>(x.src==='auto'||x.src==='slip')&&x.kind==='out'&&kd(x)==='out'&&loose(x)&&x.fix!=='no'&&sat(x.amount)===sat(am)&&per(x.date)===per(date));
+const linkSlip=async(x,f,note)=>{const old={...x};await put({...x,cat:f.cat,fix:f.id,note:x.note||note||''});toast('ติ๊ก'+f.name+' โดยใช้สลิป '+(x.who||fm(sat(x.amount)))+' ที่มีอยู่แล้ว','เลิกทำ',()=>put(old).catch(bad))};
+const merge=t=>{const k=t.kind==='out'&&all().find(x=>x.src==='tick'&&(x.cat===t.cat||loose(t))&&sat(x.amount)===sat(t.amount)&&per(x.date)===per(t.date));return k?{...t,id:k.id,cat:k.cat,fix:k.fix,note:[k.note,t.note].filter(Boolean).join(' · '),acc:t.acc||k.acc}:t};
 const dupe=t=>all().find(x=>x.id===t.id||(x.ref&&x.ref===t.ref)||(t.time!=='00:00'&&x.date===t.date&&x.time===t.time&&sat(x.amount)===sat(t.amount)&&((x.who===t.who&&(!x.ref||!t.ref))||(x.src!==t.src&&[x.src,t.src].every(v=>v==='slip'||v==='auto')))));
 function drawJobs(){$('jobs').innerHTML=jobs.map((j,i)=>`<div class="job"><img src="${j.url}" alt=""><div>${j.t?esc(j.t.who||C[j.t.cat][1]):j.s==='err'?'อ่านไม่สำเร็จ':j.s==='run'?'กำลังอ่าน':'รอคิว'}<small>${j.t?esc((j.s==='dup'?'มีรายการนี้อยู่แล้ว ข้ามให้':C[j.t.cat][1]+' · '+(+j.t.date.slice(8))+' '+ml(j.t.date.slice(0,7)))+(j.t.check&&j.s==='ok'?' · ควรตรวจ':'')):esc(j.msg||'')}</small></div>${j.t?`<b class="num">${j.t.kind==='in'?'+':''}${fm(sat(j.t.amount))}</b>`:j.s==='err'?`<button class="sec" data-r="${i}">ลองใหม่</button>`:j.s==='run'?'<div class="spin"></div>':''}</div>`).join('')}
 let busy=false;
