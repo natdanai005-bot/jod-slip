@@ -136,6 +136,9 @@ nav :focus-visible{outline-color:#7d8fe0}
 #toast{position:absolute;left:16px;right:16px;margin:auto;max-width:480px;bottom:calc(144px + env(safe-area-inset-bottom,0px));background:#fff;color:var(--ink);border-radius:12px;padding:4px 6px 4px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 4px 22px #4b4f7a40;z-index:3;min-height:52px}#toast button{color:var(--link);font-weight:600;flex:none}
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:100%;max-width:560px;max-height:92%;border-radius:20px 20px 0 0;margin:auto auto 0;overflow-y:auto}dialog::backdrop{background:#3b3a4766}
 @media(min-width:640px){dialog{border-radius:20px;margin:auto}}
+.modal main{overflow:hidden;touch-action:none}
+dialog{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+form.db{padding-bottom:0}form.db>.row:last-child,#cbf>.pri:last-child{position:sticky;bottom:0;z-index:1}form.db>.row:last-child{background:var(--bg);margin-inline:-20px;padding:12px 20px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}#cbf>.pri:last-child{margin-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 .dh{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 4px 20px;position:sticky;top:0;background:var(--bg);z-index:1}.dh h2{margin:0}.db{padding:0 20px calc(22px + env(safe-area-inset-bottom,0px))}
 #amt{height:68px;font-size:34px;font-weight:600;text-align:end}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -471,6 +474,11 @@ $('prev').onclick=()=>{m=shift(m,-1);draw()};$('next').onclick=()=>{m=shift(m,1)
 $('srch').onclick=()=>{const h=$('find').hidden=!$('find').hidden;$('srch').setAttribute('aria-expanded',!h);if(!h){go('home');$('find').focus()}else draw()};$('find').oninput=()=>{if(view!=='home')go('home');else home()};
 $('cpl').onclick=()=>{$('find').hidden=false;$('find').value='กับแฟน';$('srch').setAttribute('aria-expanded',true);go('home')};$('tabs').onclick=e=>{if(e.target.dataset.k){tab=e.target.dataset.k;summary()}};$('mon').onclick=e=>{const x=e.target.closest('[data-m]');if(x){m=x.dataset.m;draw()}};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h!==view)go(h,0)});
+// ล็อกหน้าหลังตอนเปิดหน้าต่าง: iOS ส่งการเลื่อนต่อไปข้างหลังเมื่อหน้าต่างเลื่อนสุด
+const DL=[...document.querySelectorAll('dialog')],openD=()=>DL.find(d=>d.open),mo=new MutationObserver(()=>document.documentElement.classList.toggle('modal',!!openD()));
+for(const d of DL)mo.observe(d,{attributes:true,attributeFilter:['open']});
+let ty=0;document.addEventListener('touchstart',e=>{ty=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchmove',e=>{const d=openD();if(!d||e.touches.length>1||!e.cancelable)return;const y=e.touches[0].clientY,down=y>ty,top=d.scrollTop<=0,end=d.scrollTop+d.clientHeight>=d.scrollHeight-1;if(e.target===d||!d.contains(e.target)||(down&&top)||(!down&&end))e.preventDefault()},{passive:false});
 for(const b of document.querySelectorAll('[data-x]'))b.onclick=()=>b.closest('dialog').close();
 let dirty=false;$('pf').oninput=()=>dirty=true;const fill=()=>{if(!dirty){$('pl').value=label(book);$('pn').value=prefs.names||'';$('pb').value=prefs.budget||''}};
 $('pf').onsubmit=async e=>{e.preventDefault();const b=$('pb').value.trim()?parse($('pb').value):0;if(Number.isNaN(b))return toast('งบต้องเป็นตัวเลข');const n={...prefs,names:$('pn').value.trim().slice(0,300),budget:b,label:$('pl').value.trim().slice(0,20)};try{store(real,n);prefs=n;dirty=false;fill();showBook();draw();toast('บันทึกการตั้งค่าแล้ว')}catch{bad()}};
