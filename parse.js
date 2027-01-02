@@ -46,6 +46,9 @@
     lines.forEach((l, i) => {
       const lab = LABEL.exec(l);
       if (lab) {
+        // ป้าย จาก/ไปยัง อ่านมาเป็นคอลัมน์ติดกัน: ใช้ลำดับชื่อแทน
+        const only = x => /^(?:จาก|ไปยัง|ไปที่|ผู้รับเงิน|ผู้รับ|ผู้โอน|ถึง|from|to)\s*:?$/i.test((x || '').trim());
+        if (only(l) && (only(lines[i + 1]) || only(lines[i - 1]))) return;
         const rest = l.slice(lab[0].length).trim() || (lines[i + 1] || ''), isTo = /ไป|รับ|ถึง|to/i.test(lab[0]);
         if (rest.length > 2 && !NOISE.test(rest)) { if (isTo) to = to || rest; else from = from || rest; }
       }
